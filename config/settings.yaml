@@ -1,0 +1,24 @@
+# Non-secret settings shared by all pipeline modules.
+# Secrets (passwords, keys) go in .env, never here.
+
+seasons:
+  - 2025            # MVP. Add earlier seasons and 2026 after 2025 works end to end.
+
+s3:
+  bronze_prefix: Bronze   # matches the folder already created in the bucket
+  # Key pattern: Bronze/<source>/<endpoint>/season=<YYYY>/dt=<YYYY-MM-DD>/<file>.json
+
+sources:
+  polymarket_gamma:
+    base_url: https://gamma-api.polymarket.com
+  polymarket_data:
+    base_url: https://data-api.polymarket.com
+  polymarket_clob:
+    base_url: https://clob.polymarket.com
+  nflverse_schedules:
+    url: https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv
+
+http:
+  max_requests_per_second: 5   # well under Polymarket limits
+  timeout_seconds: 60
+  max_retries: 5

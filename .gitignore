@@ -1,0 +1,24 @@
+# Secrets and local settings
+.env
+*.pem
+.aws/
+
+# Data (S3 is the system of record)
+data/**
+!data/README.md
+*.csv
+*.parquet
+*.zip
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
