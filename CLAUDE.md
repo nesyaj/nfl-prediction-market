@@ -28,7 +28,7 @@ Polymarket APIs + NFLverse CSV
 
 ## Current phase
 
-Feasibility (EDA 01, EDA 02) complete. **Now: pipeline foundation.** Built: `pipeline/common/` helpers, `pipeline/ingest/prices_fine_2026.py` (D-019, ran 2026-11-04, 120 games), `pipeline/ingest/nflverse.py` (ran), `pipeline/ingest/gamma_events.py`, `pipeline/common/gamma.py` (shared event walking and moneyline extraction), and checks `coverage_2026.py`, `gamma_match.py`. Next: bronze ingest for trades, then 12-hour prices; then `sql/ddl/silver.sql`. Order is in `docs/handoff_2026-11-03.md`.
+Feasibility (EDA 01, EDA 02) complete. **Now: pipeline foundation.** Built: `pipeline/common/` helpers, `pipeline/ingest/prices_fine_2026.py` (D-019, ran 2026-11-04, 120 games), `pipeline/ingest/nflverse.py` (ran), `pipeline/ingest/gamma_events.py` (ran 2024 to 2026), `pipeline/ingest/trades.py` (2025 ran: 285/285, 1.06M trades), `pipeline/ingest/prices_history.py` (12h and 3h, built), `pipeline/common/gamma.py` (shared event walking and moneyline extraction), and checks `coverage_2026.py`, `gamma_match.py`. Next: run trades 2024 and 2026 and price history for all seasons, upload bronze to S3; then `sql/ddl/silver.sql`. Order is in `docs/handoff_2026-11-03.md`.
 
 Goal: everything required through Milestone 3 (analytical SQL queries plus one proven optimization). Phases and gates are in `README.md`.
 

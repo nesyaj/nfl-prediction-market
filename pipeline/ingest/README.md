@@ -6,8 +6,48 @@ One module per source. Pulls from the API or file and writes raw (bronze) files.
 |---|---|---|
 | `prices_fine_2026.py` | Polymarket `/v2/prices-history`, 5-min and 30-min, finished 2026 games (D-019) | Ran 2026-11-04 (120 games) |
 | `nflverse.py` | NFLverse `games.csv` schedule, all seasons | Ran 2026-11-04 |
-| `gamma_events.py` | Gamma `/events/keyset`, every NFL event for a season | Built, tested offline |
-| trades, 12-hour prices | | Next |
+| `gamma_events.py` | Gamma `/events/keyset`, every NFL event for a season | Ran 2026-11-04 (2024, 2025, 2026) |
+| `trades.py` | Data API `/v2/trades`, taker fills per moneyline market (D-020) | Built, tested offline |
+| `prices_history.py` | Data API `/v2/prices-history`, permanent 12-hour and 3-hour grains, all seasons | Built, tested offline |
+
+## prices_history
+
+The long-range price series for charts and as a cross-check on trade-based checkpoints (D-017). Same market selection and resume behavior as `trades.py`. For both tokens of each market it requests `interval=max` at `bucket_seconds=43200` (12-hour) and `10800` (3-hour). 2024 and 2025 should have 12-hour data only (EDA 02); the manifest's `by_grain` shows points, empty series, and median spacing per grain so we can see what each season really has.
+
+- Output: `data/bronze/Bronze/polymarket_data/prices_history_long/season=<YYYY>/...` (kept apart from the 2026 fine-grain capture in `prices_history/`)
+- About 4 requests per market: roughly 1,150 for 2024 and 2025 each, a few minutes per season
+
+```bash
+python -m pipeline.ingest.prices_history --season 2025 --limit-markets 2
+python -m pipeline.ingest.prices_history --season 2025
+```
+
+## trades
+
+Markets: the latest `gamma_events` run for the season, keeping games matched to NFLverse (no preseason) that kicked off at least 6 hours ago. Dry run on 2026-11-04 bronze: 285 (2024), 285 (2025), 121 (2026).
+
+For each market it walks `/v2/trades?condition=<id>&taker_only=true&limit=1000` to the end and saves every page. When a market finishes, `_market.json` records trades, pages, distinct wallets, composite-key duplicates, and summed shares vs Gamma `volumeNum` (should be 1.00; more than 1% off is flagged).
+
+**Resuming:** markets with a complete `_market.json` from an earlier run are skipped. If a run stops (laptop sleeps, network drops, Ctrl+C), run the same command again. A market that was cut off mid-walk is pulled again from the start in the new run; silver uses only complete market pulls.
+
+- Output: `data/bronze/Bronze/polymarket_data/trades/season=<YYYY>/dt=<date>/run_id=<id>/<slug>/p<NNNN>.json`, `_market.json`, and a run `_manifest.json`
+- Expected 2025: about 1.1M trades (863M shares in Gamma volume), about 1,500 requests, under an hour, roughly 1 GB on disk. 2024 is about a fifth of that
+
+```bash
+python -m pipeline.ingest.trades --season 2025 --dry-run
+python -m pipeline.ingest.trades --season 2025 --limit-markets 3
+python -m pipeline.ingest.trades --season 2025
+```
+
+### Run log
+
+| Date (UTC) | run_id | Markets | Trades | Requests | Minutes | Result |
+|---|---|---|---|---|---|---|
+| 2026-11-04 | `trades_2025_..._c4ab79` (plus a 3-market test run) | 282 + 3 = 285 | 1,059,324 (+ test) | 1,195 | 9.4 | All complete, 0 composite-key duplicates, every market within 1% of Gamma volume |
+| 2026-11-04 | `trades_2024_..._dd86c7` | 285 | 422,962 | 575 | 4.5 | All complete, 0 duplicates, every market within 1% of Gamma volume |
+| 2026-11-04 | `trades_2026_..._eab5e3` | 121 | 283,824 | 348 | 2.3 | All complete, 0 duplicates, every market within 1% of Gamma volume (games through 11/02) |
+
+Raw pages include public profile fields (name, pseudonym, bio, profile image). Bronze keeps them as returned; silver drops them.
 
 ## gamma_events
 
