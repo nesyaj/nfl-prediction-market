@@ -17,6 +17,14 @@ The long-range price series for charts and as a cross-check on trade-based check
 - Output: `data/bronze/Bronze/polymarket_data/prices_history_long/season=<YYYY>/...` (kept apart from the 2026 fine-grain capture in `prices_history/`)
 - About 4 requests per market: roughly 1,150 for 2024 and 2025 each, a few minutes per season
 
+### Run log
+
+| Date (UTC) | run_id | Markets | Requests | Minutes | Result |
+|---|---|---|---|---|---|
+| 2026-11-04 | `prices_history_2025_..._3a9ae4` | 285 | 1,140 | 4.0 | All complete. 10,831 points per grain, median 17 per token, 12-hour spacing. **The 3-hour request returned the same 12-hour points**, confirming 2025 has 12-hour data only. Silver dedupes on (token, timestamp) |
+| 2026-11-04 | `prices_history_2024_..._ee4323` | 285 | 1,140 | 3.9 | All complete. 8,072 points per grain, median 14 per token, 12-hour only (same pattern as 2025) |
+| 2026-11-04 | `prices_history_2026_..._21ca31` | 121 | 484 | 1.8 | All complete. **Real 3-hour data**: 75,298 points (median 332 per token, 3-hour spacing) vs 19,210 at 12-hour (median 84). 2026 markets open about 6 weeks before kickoff |
+
 ```bash
 python -m pipeline.ingest.prices_history --season 2025 --limit-markets 2
 python -m pipeline.ingest.prices_history --season 2025
