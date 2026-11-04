@@ -39,5 +39,5 @@ Run: 2026-11-03 01:24 to 01:30 UTC (Colab). Notebook: `notebooks/eda_02_api_chec
 
 ## Follow-ups
 
-- 2024 matching review before loading 2024.
+- ~~2024 matching review before loading 2024.~~ Done 2026-11-04: 285 of 285 matched. See D-022.
 - Write the NFLverse moneyline definition from its data dictionary.

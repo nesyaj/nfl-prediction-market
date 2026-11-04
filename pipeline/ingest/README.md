@@ -5,8 +5,25 @@ One module per source. Pulls from the API or file and writes raw (bronze) files.
 | Module | Source | Status |
 |---|---|---|
 | `prices_fine_2026.py` | Polymarket `/v2/prices-history`, 5-min and 30-min, finished 2026 games (D-019) | Ran 2026-11-04 (120 games) |
-| `nflverse.py` | NFLverse `games.csv` schedule, all seasons | Built, tested offline |
-| gamma, trades, 12-hour prices | | Next |
+| `nflverse.py` | NFLverse `games.csv` schedule, all seasons | Ran 2026-11-04 |
+| `gamma_events.py` | Gamma `/events/keyset`, every NFL event for a season | Built, tested offline |
+| trades, 12-hour prices | | Next |
+
+## gamma_events
+
+Saves every Gamma NFL event for a season (games, props, futures, all embedded markets) as raw pages. Silver keeps only game moneyline markets.
+
+- Finds events through the `nfl-<season>` series. If a season has no series (possibly 2024), it falls back to `tag_slug=nfl` with start dates Aug 1 to Mar 1, the method EDA 02 used. The manifest records which one ran.
+- Lists open and closed events (D-021).
+- Moneyline detection: `sportsMarketType == "moneyline"`; for older markets without that field, the market whose slug equals the event slug and has two outcomes. Home/away from `teams[].ordering`, or from the slug (away first) if `teams` is missing.
+- Output: `data/bronze/Bronze/polymarket_gamma/events_keyset/season=<YYYY>/dt=<date>/run_id=<id>/events_p<NNN>.json` plus `_manifest.json` (method, pages, event and game counts)
+
+```bash
+python -m pipeline.ingest.gamma_events --season 2025
+python -m pipeline.checks.gamma_match --season 2025
+```
+
+The trades ingest reads the latest run's pages to get the list of markets.
 
 Related check (not ingest): `python -m pipeline.checks.coverage_2026` compares the price capture with the NFLverse schedule. See `pipeline/checks/README.md`.
 
@@ -64,6 +81,7 @@ Colab storage is temporary, so download the zip (or set `BRONZE_STORAGE=s3` once
 | Date (UTC) | run_id | Games | Requests | 5-min points | 30-min points | Errors | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-11-04 | `prices_fine_2026_20261104T002813Z_711ede` | 120 (09-10 to 11-03) | 1,359 | 1,844,986 | 438,266 | 0 | All 240 tokens have data at both grains, including week 1. About 5 minutes. A 2-game test run (`..._002751Z_43c0f7`) also exists; silver dedupes on (token, bucket, timestamp) |
+| 2026-11-04 | `--slugs nfl-sea-den-2026-10-16` recapture | 1 | | | | 0 | Missed by the first run (event still open on Gamma, D-021). Coverage check now 121 of 121 |
 
 ### What to check after the run
 

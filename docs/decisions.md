@@ -84,6 +84,10 @@ Taker fills only; composite unique key (tx hash, token, wallet, side, size, pric
 Ingest lists `closed=any` events and keeps games whose kickoff has passed.
 **Reason:** The first 2026 capture used `closed=true` and missed SEA at DEN (10/16): the game was over but its Gamma event was still open. Its prop events were closed.
 
+### D-022 | 2026-11-04 | 2024 matching rules; 2024 is in scope
+Match Gamma games to NFLverse on the unordered team pair plus kickoff within 48 hours. Map Polymarket codes LAR, WSH, LAS to NFLverse LA, WAS, LV. Never take home/away or kickoff from Gamma.
+**Reason:** 2024 matching review (`pipeline/checks/gamma_match.py`): 285 of 285 2024 games now match (was 215); the other 48 Gamma events are preseason. Weeks 1 to 4 of 2024 (62 games) have home and away reversed on Gamma, in both `teams[].ordering` and the slug. 17 2024 kickoffs differ from NFLverse by 3 to 20 hours (week 18 placeholder times, flexed games), which confirms D-004 and D-014. 2025: 285 of 285, no reversals. 2026: all 121 played games.
+
 ## Open (decide when we reach that phase)
 
 | ID | Question | Phase | Starting point |

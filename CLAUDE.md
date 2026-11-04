@@ -28,7 +28,7 @@ Polymarket APIs + NFLverse CSV
 
 ## Current phase
 
-Feasibility (EDA 01, EDA 02) complete. **Now: pipeline foundation.** Built: `pipeline/common/` helpers, `pipeline/ingest/prices_fine_2026.py` (D-019, ran 2026-11-04, 120 games), `pipeline/ingest/nflverse.py`, and `pipeline/checks/coverage_2026.py`. Next: bronze ingest for Gamma events, trades, 12-hour prices; then `sql/ddl/silver.sql`. Order is in `docs/handoff_2026-11-03.md`.
+Feasibility (EDA 01, EDA 02) complete. **Now: pipeline foundation.** Built: `pipeline/common/` helpers, `pipeline/ingest/prices_fine_2026.py` (D-019, ran 2026-11-04, 120 games), `pipeline/ingest/nflverse.py` (ran), `pipeline/ingest/gamma_events.py`, `pipeline/common/gamma.py` (shared event walking and moneyline extraction), and checks `coverage_2026.py`, `gamma_match.py`. Next: bronze ingest for trades, then 12-hour prices; then `sql/ddl/silver.sql`. Order is in `docs/handoff_2026-11-03.md`.
 
 Goal: everything required through Milestone 3 (analytical SQL queries plus one proven optimization). Phases and gates are in `README.md`.
 
@@ -59,7 +59,7 @@ Full log with reasons in `docs/decisions.md`. Summary:
 - Gamma returns `outcomes`, `outcomePrices`, and `clobTokenIds` as JSON-encoded strings, paired by position.
 - Polymarket `event.eventWeek` is wrong after week 11 (week 13 holds 90 games; playoffs are mislabeled). Use NFLverse for week.
 - Polymarket `event.score` is missing for 15 of 285 2025 games. Use NFLverse for scores.
-- `event.teams[].ordering` gives reliable home/away. `event.teams[].record` is the team's current record, not its record at game time. Do not use it.
+- `event.teams[].ordering` gives correct home/away for 2025 and 2026 but is **reversed for 2024 weeks 1 to 4** (slug too). Take home/away from NFLverse; match on the unordered team pair (D-022). 2024 slugs use LAR, WSH, LAS for LA, WAS, LV. `event.teams[].record` is the team's current record, not its record at game time. Do not use it.
 - `event.markets` embeds every market for the game (spreads, props, etc.), about 124 KB per event. Keep it in bronze; drop it in silver. Filter to `sportsMarketType == "moneyline"`.
 - Resolved moneyline markets have `outcomePrices` of "0"/"1", which gives the winner.
 - Kickoff time: use `market.gameStartTime`.
