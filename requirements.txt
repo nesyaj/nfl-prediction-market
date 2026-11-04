@@ -1,4 +1,5 @@
 requests>=2.31
 PyYAML>=6.0
 boto3>=1.34      # only needed when BRONZE_STORAGE=s3
+PyMySQL>=1.1     # silver loaders write to MySQL 8 (local or RDS)
 pytest>=8.0      # tests

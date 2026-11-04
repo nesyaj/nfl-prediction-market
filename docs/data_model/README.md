@@ -9,15 +9,15 @@ Status: **Silver v1.1, updated 2026-11-03 with EDA 01 and EDA 02 results** (`doc
 - A foreign key column has the **same name** as the primary key it references (`game_id` everywhere, `team_code` everywhere).
 - Silver uses natural source keys where the source provides a stable one. Gold will use surrogate integer keys (O-2).
 - Polymarket IDs (token, condition, wallet, tx hash) are stored as `VARCHAR`, never numbers.
-- Every data table carries `run_id` (FK to `pipeline_run`) and `loaded_at_utc`.
+- Every data table carries `run_id` VARCHAR(64) NOT NULL (FK to `pipeline_run`) and `loaded_at_utc` DATETIME(6) NOT NULL, even where the column lists below omit them. Loaders set both on every insert and update.
 - `NULL` means unknown or not yet true. Missing data is never filled with zeros.
 
 ## Entities and grain
 
 | # | Table | One row = | Primary key | Source |
 |---|---|---|---|---|
-| 1 | `team` | one NFL franchise code | `team_code` | Seed file |
-| 2 | `team_alias` | one name a source uses for a team | `alias_id` | Seed file, extended as new labels appear |
+| 1 | `team` | one NFL franchise code | `team_code` | Seed file `config/seeds/teams.csv` |
+| 2 | `team_alias` | one name a source uses for a team | `alias_id` | Built from `config/seeds/teams.csv` + `team_aliases_extra.csv`; add new labels there |
 | 3 | `game` | one NFL game | `game_id` (NFLverse ID, e.g. `2025_01_DAL_PHI`) | NFLverse schedules |
 | 4 | `pm_event` | one Polymarket event listing | `event_id` | Gamma `/events` |
 | 5 | `market` | one Polymarket market (moneyline only in MVP) | `market_id` | Gamma (embedded in event) |
@@ -159,7 +159,7 @@ Not stored: `condition_id`, `outcome`, `outcome_index`, `title`, `slug` (all det
 ### pipeline_run
 | Column | Type | Null | Note |
 |---|---|---|---|
-| run_id | CHAR(36) | N | PK. UUID |
+| run_id | VARCHAR(64) | N | PK. Readable ID from `new_run_id()`, e.g. `silver_teams_games_20261104T120000Z_a1b2c3` (D-024) |
 | step | VARCHAR(50) | N | e.g. `ingest.gamma`, `silver.market` |
 | started_at_utc | DATETIME(6) | N | |
 | finished_at_utc | DATETIME(6) | Y | |
@@ -172,7 +172,7 @@ Not stored: `condition_id`, `outcome`, `outcome_index`, `title`, `slug` (all det
 | Column | Type | Null | Note |
 |---|---|---|---|
 | rejection_id | BIGINT AUTO_INCREMENT | N | PK |
-| run_id | CHAR(36) | N | FK pipeline_run |
+| run_id | VARCHAR(64) | N | FK pipeline_run |
 | target_table | VARCHAR(50) | N | |
 | source_key | VARCHAR(255) | Y | ID of the rejected record, if it has one |
 | rule_code | VARCHAR(50) | N | e.g. `price_out_of_range`, `token_unmapped`, `duplicate` |

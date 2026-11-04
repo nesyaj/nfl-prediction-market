@@ -92,6 +92,11 @@ Match Gamma games to NFLverse on the unordered team pair plus kickoff within 48 
 Keep `BRONZE_STORAGE=local`. After every ingest run, upload new files with `aws s3 sync data/bronze/Bronze s3://nfl-polymarket-2026/Bronze --profile nfl-project --exclude ".DS_Store"` (never `--delete`).
 **Reason:** `storage.py` writes to S3 when set, but the resume logic in `trades` and `prices_history` and both checks read the local folder only. Writing straight to S3 would make reruns repeat work and checks report stale coverage. First upload 2026-11-04: 7,726 files, 3.32 GB, dry-run sync shows nothing left. The 5 other objects under `Bronze/` (4 empty console folder markers and the 39.5 MB notebook test file at `Bronze/polymarket/`) are not ours to delete (the IAM policy has no delete) and are ignored. Later option: silver loaders read bronze from S3 so teammates do not need Jaysen's laptop.
 
+### D-024 | 2026-11-04 | Team seed files; run_id is VARCHAR(64)
+`team` comes from a hand-written seed (`config/seeds/teams.csv`, 32 teams). `team_alias` is built from it (code, Polymarket abbreviation, full name, nickname) plus `config/seeds/team_aliases_extra.csv` for odd labels. `pipeline_run.run_id` and every `run_id` FK are `VARCHAR(64)`, not `CHAR(36)`.
+**Reason:** NFLverse `games.csv` has no team names or divisions, and they almost never change. Gamma outcome labels include trailing spaces, short names (Bucs, Jags), a misspelling (Sehawks), and codes (LAR); every one seen in 2024 to 2026 bronze now maps. Run IDs from `new_run_id()` are readable strings of about 45 characters, already used in bronze paths and logs.
+**Watch:** the alias `no` maps to the Saints. The Gamma loader must drop Yes/No and Over/Under markets before looking up outcome labels.
+
 ## Open (decide when we reach that phase)
 
 | ID | Question | Phase | Starting point |

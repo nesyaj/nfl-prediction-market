@@ -7,6 +7,7 @@ Shared helpers used by every pipeline module.
 | `settings.py` | Loads `config/settings.yaml` and reads `.env` into the environment (no extra dependency) |
 | `run_context.py` | `new_run_id(job)` and `get_logger(run_id, log_dir)`. Every log line carries the run_id |
 | `http_client.py` | `HttpClient.get()`: rate limit from settings, retries 429/5xx honoring `Retry-After`, never raises on HTTP errors so the raw body can still be saved |
+| `db.py` | `connect()` to MySQL from `.env` (UTC session, autocommit off); `start_run` / `finish_run` write `pipeline_run`; `insert_rejections` writes `rejection_log` |
 | `storage.py` | `BronzeStorage.write_json(key, record)` to `data/bronze/` or S3 (set `BRONZE_STORAGE`). Refuses to overwrite (bronze is immutable). `envelope()` builds the standard metadata wrapper |
 
 ## Bronze envelope
