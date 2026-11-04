@@ -88,6 +88,10 @@ Ingest lists `closed=any` events and keeps games whose kickoff has passed.
 Match Gamma games to NFLverse on the unordered team pair plus kickoff within 48 hours. Map Polymarket codes LAR, WSH, LAS to NFLverse LA, WAS, LV. Never take home/away or kickoff from Gamma.
 **Reason:** 2024 matching review (`pipeline/checks/gamma_match.py`): 285 of 285 2024 games now match (was 215); the other 48 Gamma events are preseason. Weeks 1 to 4 of 2024 (62 games) have home and away reversed on Gamma, in both `teams[].ordering` and the slug. 17 2024 kickoffs differ from NFLverse by 3 to 20 hours (week 18 placeholder times, flexed games), which confirms D-004 and D-014. 2025: 285 of 285, no reversals. 2026: all 121 played games.
 
+### D-023 | 2026-11-04 | Local bronze is the working copy; S3 is synced after each pull
+Keep `BRONZE_STORAGE=local`. After every ingest run, upload new files with `aws s3 sync data/bronze/Bronze s3://nfl-polymarket-2026/Bronze --profile nfl-project --exclude ".DS_Store"` (never `--delete`).
+**Reason:** `storage.py` writes to S3 when set, but the resume logic in `trades` and `prices_history` and both checks read the local folder only. Writing straight to S3 would make reruns repeat work and checks report stale coverage. First upload 2026-11-04: 7,726 files, 3.32 GB, dry-run sync shows nothing left. The 5 other objects under `Bronze/` (4 empty console folder markers and the 39.5 MB notebook test file at `Bronze/polymarket/`) are not ours to delete (the IAM policy has no delete) and are ignored. Later option: silver loaders read bronze from S3 so teammates do not need Jaysen's laptop.
+
 ## Open (decide when we reach that phase)
 
 | ID | Question | Phase | Starting point |

@@ -25,6 +25,12 @@ Every bronze file is one API response wrapped like this:
 
 The `run_id=` folder keeps reruns on the same day from colliding, so nothing is ever overwritten.
 
-## Switching to S3
+## S3 (D-023)
 
-Fill in `S3_BUCKET`, `AWS_PROFILE`, `AWS_REGION` in `.env` and set `BRONZE_STORAGE=s3`. Files already written locally can be uploaded unchanged with `aws s3 sync data/bronze/Bronze s3://<bucket>/Bronze`.
+Keep `BRONZE_STORAGE=local`. Resume logic and checks read the local folder only, so `s3` mode would hide new files from them. After each ingest run, from the repo root:
+
+```
+aws s3 sync data/bronze/Bronze s3://nfl-polymarket-2026/Bronze --profile nfl-project --exclude ".DS_Store"
+```
+
+Keys live in `~/.aws/credentials` under the `nfl-project` profile (`aws configure --profile nfl-project`). Never use `--delete`.

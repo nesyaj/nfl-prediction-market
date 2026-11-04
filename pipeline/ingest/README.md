@@ -10,6 +10,8 @@ One module per source. Pulls from the API or file and writes raw (bronze) files.
 | `trades.py` | Data API `/v2/trades`, taker fills per moneyline market (D-020) | Built, tested offline |
 | `prices_history.py` | Data API `/v2/prices-history`, permanent 12-hour and 3-hour grains, all seasons | Built, tested offline |
 
+After any run, sync new files to S3 (D-023, command in `pipeline/common/README.md`). First full upload 2026-11-04: 7,726 files, 3.32 GB.
+
 ## prices_history
 
 The long-range price series for charts and as a cross-check on trade-based checkpoints (D-017). Same market selection and resume behavior as `trades.py`. For both tokens of each market it requests `interval=max` at `bucket_seconds=43200` (12-hour) and `10800` (3-hour). 2024 and 2025 should have 12-hour data only (EDA 02); the manifest's `by_grain` shows points, empty series, and median spacing per grain so we can see what each season really has.
@@ -122,7 +124,7 @@ python -m pipeline.ingest.prices_fine_2026                 # full capture
 from google.colab import files; files.download("bronze_prices_fine_2026.zip")
 ```
 
-Colab storage is temporary, so download the zip (or set `BRONZE_STORAGE=s3` once AWS keys exist).
+Colab storage is temporary, so download the zip (then sync to S3, D-023).
 
 ### Run log
 
