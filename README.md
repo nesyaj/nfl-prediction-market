@@ -25,7 +25,7 @@ Each phase has a check that must pass before the next one starts.
 
 | Phase | Work | Gate | Status |
 |---|---|---|---|
-| 0 | Decisions and repo skeleton | Decisions logged, repo on GitHub | In progress (needs GitHub push) |
+| 0 | Decisions and repo skeleton | Decisions logged, repo on GitHub | Done (2026-10-28) |
 | 1 | Feasibility: what price and trade history can we get? | Go/adjust memo for each question | Next |
 | 2 | Data model: silver (normalized) and gold (star), MySQL DDL | DDL builds cleanly; grain written for every table | Not started |
 | 3 | Bronze: raw files and NFLverse into S3 with a manifest | All 2025 games present; files match manifest | Not started |

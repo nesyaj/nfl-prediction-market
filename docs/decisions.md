@@ -48,12 +48,44 @@ Original Colab notebooks are copied to `notebooks/reference/`. New code is writt
 Least-privilege IAM, private RDS subnet, and Secrets Manager are deferred until the pipeline works. Hard rule in the meantime: no secrets in code or commits.
 **Reason:** Focus on Milestone 3. Required before the final submission.
 
+### D-012 | 2026-11-02 | Silver model v1 (proposed, lock at 11/03 meeting)
+Nine entities plus two operational tables, as written in `docs/data_model/README.md`. Data model work starts before the full feasibility memo because the tables do not depend on price fidelity or trade volume; those affect row counts and open items only.
+**Reason:** Team is behind; bronze and silver loading can start now.
+
+### D-013 | 2026-11-02 | Keys: natural source keys in silver, surrogates in gold
+Silver uses `game_id` (NFLverse), `team_code`, Gamma `event_id`/`market_id`, `token_id`, `proxy_wallet`. Foreign keys use the same column name as the key they reference. Resolves O-2.
+**Reason:** Simpler loads with no ID lookups; gold surrogates keep the star schema fast.
+
+### D-014 | 2026-11-02 | NFLverse `game.kickoff_utc` is the canonical kickoff
+Gamma `gameStartTime` is kept as `market.source_kickoff_utc` and checked against it.
+**Reason:** One source of truth for hours-before-kickoff (extends D-004).
+
+### D-015 | 2026-11-02 | Wallet positions are derived from trades
+No dependency on `/positions` for closed markets.
+**Reason:** That endpoint is unproven for resolved markets; question 4 only needs wallet-to-market links.
+
+### D-016 | 2026-11-02 | Include NFLverse sportsbook moneylines on `game`
+Two nullable columns. Enables a Polymarket vs. sportsbook comparison later.
+
+### D-017 | 2026-11-03 | Checkpoint prices come from trades
+Last pregame trade at or before each checkpoint (either token). Supported: 24h, 12h, 6h, 3h, 1h, 15m, close; 48h only with an age flag. Resolves O-4.
+**Reason:** EDA 02: price history is 12-hour only for 2024 and 2025; trades give a price no older than 60 minutes at every checkpoint from 24h in.
+
+### D-018 | 2026-11-03 | Season scope is 2024, 2025, 2026
+Updates D-006. No Polymarket NFL game events exist for 2022 or 2023. 2024 needs a matching review first.
+
+### D-019 | 2026-11-03 | Capture 2026 fine-grained prices this week
+5-min and 30-min price history for 2026 games, before it expires. **Reason:** EDA 02 B3.
+
+### D-020 | 2026-11-03 | Trade grain and key
+Taker fills only; composite unique key (tx hash, token, wallet, side, size, price, timestamp). **Reason:** 0 collisions in 101,965 trades; summed shares match Gamma volume exactly.
+
 ## Open (decide when we reach that phase)
 
 | ID | Question | Phase | Starting point |
 |---|---|---|---|
-| O-1 | Final data model structure | 2 | EER draft as silver plus wallet and trade tables; slides star schema as gold |
-| O-2 | Keys: source IDs vs. surrogate keys | 2 | Source IDs as text in silver, surrogate integer keys in gold |
+| O-1 | Final data model structure | 2 | Silver proposed in D-012; gold after silver loads |
+| O-2 | Keys: source IDs vs. surrogate keys | 2 | Resolved by D-013 |
 | O-3 | Which optimization to prove for Milestone 3 | 6 | Index on the trades fact table, if Phase 1 shows enough trade volume |
-| O-4 | Which checkpoints to use for question 2 | 1 | Decided by the feasibility memo |
+| O-4 | Which checkpoints to use for question 2 | 1 | Resolved by D-017 |
 | O-5 | Work split across the team | After Phase 1 | Jaysen does initial setup |

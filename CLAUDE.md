@@ -28,7 +28,7 @@ Polymarket APIs + NFLverse CSV
 
 ## Current phase
 
-Phase 0 complete (repo skeleton). **Next: Phase 1, feasibility.** See `docs/feasibility/README.md`.
+Feasibility (EDA 01, EDA 02) complete. **Now: pipeline foundation.** Built: `pipeline/common/` helpers and `pipeline/ingest/prices_fine_2026.py` (D-019, run this week). Next: bronze ingest for NFLverse, Gamma events, trades, 12-hour prices; then `sql/ddl/silver.sql`. Order is in `docs/handoff_2026-11-03.md`.
 
 Goal: everything required through Milestone 3 (analytical SQL queries plus one proven optimization). Phases and gates are in `README.md`.
 
@@ -38,7 +38,8 @@ Full log with reasons in `docs/decisions.md`. Summary:
 
 - Database is **MySQL 8** on RDS. (Older slides say PostgreSQL; they are out of date.)
 - **NFLverse** is the source of truth for games, weeks, game type, and final scores. Polymarket is the source for everything about markets, prices, trades, and wallets.
-- Season scope: **2025 first**, then earlier seasons Polymarket covers, then 2026 games already played.
+- Season scope: **2024, 2025, 2026 to date** (D-018). 2025 first; 2024 needs a matching review.
+- Checkpoint prices come from **trades** (D-017). Price history is 12-hour only for 2024 and 2025.
 - Live order books, 5-minute trends, injuries, and weather event studies are **stretch goals**.
 - Pipeline runs as local Python scripts (no Colab uploads). Same code will later run in a container.
 - Code lives on GitHub.
@@ -62,6 +63,7 @@ Full log with reasons in `docs/decisions.md`. Summary:
 - `event.markets` embeds every market for the game (spreads, props, etc.), about 124 KB per event. Keep it in bronze; drop it in silver. Filter to `sportsMarketType == "moneyline"`.
 - Resolved moneyline markets have `outcomePrices` of "0"/"1", which gives the winner.
 - Kickoff time: use `market.gameStartTime`.
+- `/v2/prices-history`: explicit start/end windows cap at 15 days; `interval=max` floors `bucket_seconds` at 600, so 5-min history needs explicit windows. Sending `bucket_seconds` over expired data returns an empty page, not a coarser one.
 - Price history (Data API v2, 3-hour buckets) includes zero-width ticks with terminal 0/1 prices timestamped before kickoff. Exclude them from checkpoint selection.
 - Data API v2 uses opaque cursor pagination; Gamma `/events/keyset` uses `after_cursor`. Do not modify cursors.
 

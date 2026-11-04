@@ -1,8 +1,10 @@
 # Non-secret settings shared by all pipeline modules.
 # Secrets (passwords, keys) go in .env, never here.
 
-seasons:
-  - 2025            # MVP. Add earlier seasons and 2026 after 2025 works end to end.
+seasons:            # D-018. Polymarket has no NFL game events before 2024.
+  - 2024            # needs a matching review before loading
+  - 2025            # MVP season
+  - 2026            # games played to date
 
 s3:
   bronze_prefix: Bronze   # matches the folder already created in the bucket
@@ -17,6 +19,15 @@ sources:
     base_url: https://clob.polymarket.com
   nflverse_schedules:
     url: https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv
+
+prices_fine_2026:   # D-019: capture 2026 fine-grained price history before it expires
+  series_slug: nfl-2026
+  min_kickoff_utc: "2026-09-01T00:00:00+00:00"   # skips preseason games (no NFLverse match)
+  finished_after_hours: 6       # a game counts as finished this long after kickoff
+  window_days: 14               # explicit start/end windows are capped at 15 days by the API
+  buckets:                      # bucket_seconds -> how far back to ask (days)
+    300: 75                     # 5-min kept at least 60 days (expires in multi-day chunks)
+    1800: 105                   # 30-min kept at least 90 days
 
 http:
   max_requests_per_second: 5   # well under Polymarket limits
