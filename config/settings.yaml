@@ -22,6 +22,7 @@ sources:
 
 prices_fine_2026:   # D-019: capture 2026 fine-grained price history before it expires
   series_slug: nfl-2026
+  events_closed: any            # include finished games Gamma has not closed yet; filter on kickoff instead
   min_kickoff_utc: "2026-09-01T00:00:00+00:00"   # skips preseason games (no NFLverse match)
   finished_after_hours: 6       # a game counts as finished this long after kickoff
   window_days: 14               # explicit start/end windows are capped at 15 days by the API

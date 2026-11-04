@@ -4,14 +4,26 @@ One module per source. Pulls from the API or file and writes raw (bronze) files.
 
 | Module | Source | Status |
 |---|---|---|
-| `prices_fine_2026.py` | Polymarket `/v2/prices-history`, 5-min and 30-min, finished 2026 games (D-019) | Built, tested offline. **Run this week** |
-| gamma, trades, nflverse, 12-hour prices | | Next |
+| `prices_fine_2026.py` | Polymarket `/v2/prices-history`, 5-min and 30-min, finished 2026 games (D-019) | Ran 2026-11-04 (120 games) |
+| `nflverse.py` | NFLverse `games.csv` schedule, all seasons | Built, tested offline |
+| gamma, trades, 12-hour prices | | Next |
+
+Related check (not ingest): `python -m pipeline.checks.coverage_2026` compares the price capture with the NFLverse schedule. See `pipeline/checks/README.md`.
+
+## nflverse
+
+Downloads `games.csv` (every season in one file) and saves the exact bytes to bronze, plus a `_metadata.json` sidecar with the download time, final URL, size, sha256, row counts by season, and duplicate `game_id` count. Fails if a required column is missing.
+
+- Output: `data/bronze/Bronze/nflverse/schedules/season=all/dt=<date>/run_id=<id>/games.csv`
+- Run: `python -m pipeline.ingest.nflverse` (one request, a few seconds)
+
+NFLverse updates this file during the season (scores, times), so rerun it before each silver load. Each run is a new folder; nothing is overwritten.
 
 ## prices_fine_2026
 
 **Why now:** 5-min history expires about 60 days after a game; week 1 (about Sept 10) hits that around Nov 9.
 
-**What it does:** lists closed events in the `nfl-2026` Gamma series, keeps finished regular-season games (kickoff on or after Sept 1, at least 6 hours ago), and for both outcome tokens of each moneyline market pulls price history at `bucket_seconds=300` and `1800` in 14-day windows (the API caps explicit windows at 15 days). Oldest games first. Each window starts at the later of market open or a lookback limit (75 days for 5-min, 105 for 30-min, a little past the expiry floors), so we do not spend requests on data that is already gone.
+**What it does:** lists events in the `nfl-2026` Gamma series (open and closed, since a finished game can stay open on Gamma for days), keeps finished regular-season games (kickoff on or after Sept 1, at least 6 hours ago), and for both outcome tokens of each moneyline market pulls price history at `bucket_seconds=300` and `1800` in 14-day windows (the API caps explicit windows at 15 days). Oldest games first. Each window starts at the later of market open or a lookback limit (75 days for 5-min, 105 for 30-min, a little past the expiry floors), so we do not spend requests on data that is already gone.
 
 **Outputs:**
 

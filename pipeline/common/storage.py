@@ -68,22 +68,27 @@ class BronzeStorage:
     def exists(self, key):
         if self.backend == "local":
             return (LOCAL_ROOT / key).exists()
+        from botocore.exceptions import ClientError
+
         try:
             self.s3.head_object(Bucket=self.bucket, Key=key)
             return True
-        except self.s3.exceptions.ClientError:
+        except ClientError:
             return False
 
-    def write_json(self, key, record):
-        """Write one JSON record. Raises FileExistsError rather than overwrite bronze."""
+    def write_bytes(self, key, data, content_type="application/octet-stream"):
+        """Write raw bytes exactly as given. Raises FileExistsError rather than overwrite bronze."""
         if self.exists(key):
             raise FileExistsError(f"Bronze key already exists: {key}")
-        body = json.dumps(record, ensure_ascii=False)
         if self.backend == "local":
             path = LOCAL_ROOT / key
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(body, encoding="utf-8")
+            path.write_bytes(data)
         else:
-            self.s3.put_object(Bucket=self.bucket, Key=key, Body=body.encode("utf-8"),
-                               ContentType="application/json")
+            self.s3.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type)
         return key
+
+    def write_json(self, key, record):
+        """Write one JSON record. Raises FileExistsError rather than overwrite bronze."""
+        body = json.dumps(record, ensure_ascii=False).encode("utf-8")
+        return self.write_bytes(key, body, content_type="application/json")

@@ -80,6 +80,10 @@ Updates D-006. No Polymarket NFL game events exist for 2022 or 2023. 2024 needs 
 ### D-020 | 2026-11-03 | Trade grain and key
 Taker fills only; composite unique key (tx hash, token, wallet, side, size, price, timestamp). **Reason:** 0 collisions in 101,965 trades; summed shares match Gamma volume exactly.
 
+### D-021 | 2026-11-04 | List Gamma events by kickoff, not closed state
+Ingest lists `closed=any` events and keeps games whose kickoff has passed.
+**Reason:** The first 2026 capture used `closed=true` and missed SEA at DEN (10/16): the game was over but its Gamma event was still open. Its prop events were closed.
+
 ## Open (decide when we reach that phase)
 
 | ID | Question | Phase | Starting point |

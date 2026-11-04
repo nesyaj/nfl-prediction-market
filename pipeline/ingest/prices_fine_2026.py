@@ -82,7 +82,10 @@ def list_finished_games(http, storage, cfg, gamma_url, run_id, dt, log):
     url = f"{gamma_url}/events/keyset"
     events, cursor, page = [], None, 0
     while True:
-        params = {"series_id": series_id, "closed": "true", "limit": 100, "after_cursor": cursor}
+        # closed=any: a finished game can stay open on Gamma for days (SEA at DEN 10/16 did),
+        # so we filter on kickoff time instead of closed state.
+        params = {"series_id": series_id, "closed": cfg.get("events_closed", "any"), "limit": 100,
+                  "after_cursor": cursor}
         resp = http.get(url, params)
         storage.write_json(
             bronze_key("Bronze", "polymarket_gamma", "events_keyset", SEASON, dt, f"run_id={run_id}",
@@ -95,7 +98,7 @@ def list_finished_games(http, storage, cfg, gamma_url, run_id, dt, log):
         cursor, page = body.get("next_cursor"), page + 1
         if not cursor:
             break
-    log.info(f"Closed events in series: {len(events)} ({page} pages)")
+    log.info(f"Events in series (closed={params['closed']}): {len(events)} ({page} pages)")
 
     min_kickoff = parse_utc(cfg["min_kickoff_utc"])
     finished_before = utc_now() - timedelta(hours=cfg["finished_after_hours"])
