@@ -24,7 +24,7 @@ from pipeline.checks.coverage_2026 import latest, nflverse_kickoff_utc
 from pipeline.common.gamma import moneyline_games
 from pipeline.common.run_context import get_logger, new_run_id, utc_now
 from pipeline.common.settings import REPO_ROOT
-from pipeline.common.storage import LOCAL_ROOT as BRONZE_ROOT
+from pipeline.ingest.storage import LOCAL_ROOT as BRONZE_ROOT
 
 LOCAL_DIR = REPO_ROOT / "data" / "local"
 MATCH_WINDOW = timedelta(hours=48)

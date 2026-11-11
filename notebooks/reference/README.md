@@ -14,3 +14,4 @@ Original Colab notebooks, copied 2026-10-28. **Reference only.** Do not run them
 | `NFLverse_Schedules_Source_Profile.ipynb` | Profiles the NFLverse schedules CSV | Yes | 7,548 games, 46 columns, seasons 1999 to 2026. `game_id` unique. Has week, game type, scores, home/away, weather, sportsbook lines. |
 | `NFL_Prediction_EER_Collaborative_Draft.ipynb` | 8-table MySQL EER draft (DDL as a string) | Validation only | Starting point for the silver model (O-1). Missing wallet and trade tables. |
 | `polymarket_s3_rds_aws_test.ipynb` | Gamma to S3 to RDS smoke test | Partly (S3 only) | S3 write to `nfl-polymarket-2026/Bronze/...` works. RDS steps never ran. |
+| `eda_02_api_checks.ipynb` | API due diligence before the pipeline (plan: `docs/feasibility/eda_02_plan.md`). Writes results to `data/local/eda/`. |

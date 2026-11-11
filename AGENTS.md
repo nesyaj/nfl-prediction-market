@@ -1,7 +1,3 @@
-# CLAUDE.md
-
-Context for Claude Code when working in this repo. Keep this file current when decisions change.
-
 ## Project
 
 NFL Prediction Market Intelligence Platform. Team final project for Cloud Native Data Engineering (ADSP 31011, UChicago MS in Applied Data Science, Autumn 2026). Team of 4. Jaysen leads setup.

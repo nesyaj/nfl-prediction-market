@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 from pipeline.common.run_context import get_logger, new_run_id, utc_now
 from pipeline.common.settings import REPO_ROOT, load_settings
-from pipeline.common.storage import LOCAL_ROOT as BRONZE_ROOT
+from pipeline.ingest.storage import LOCAL_ROOT as BRONZE_ROOT
 from pipeline.ingest.prices_fine_2026 import GAME_SLUG, parse_utc
 
 LOCAL_DIR = REPO_ROOT / "data" / "local"

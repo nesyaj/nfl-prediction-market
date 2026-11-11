@@ -9,7 +9,7 @@ import json
 import sys
 
 import pipeline.checks.coverage_2026 as cov
-import pipeline.common.storage as storage_mod
+import pipeline.ingest.storage as storage_mod
 import pipeline.ingest.nflverse as nfl
 
 HEADER = ["game_id", "season", "game_type", "week", "gameday", "gametime",
@@ -46,7 +46,6 @@ def test_nflverse_saves_exact_bytes(tmp_path, monkeypatch):
     monkeypatch.setattr(storage_mod, "LOCAL_ROOT", tmp_path)
     monkeypatch.setattr(nfl, "LOCAL_DIR", tmp_path / "local")
     monkeypatch.setattr(nfl.HttpClient, "get", lambda self, url, params=None: FakeDownload(data))
-    monkeypatch.setenv("BRONZE_STORAGE", "local")
     nfl.main()
 
     [saved] = tmp_path.rglob("games.csv")

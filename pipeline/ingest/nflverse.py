@@ -20,7 +20,7 @@ from collections import Counter
 from pipeline.common.http_client import HttpClient
 from pipeline.common.run_context import get_logger, new_run_id, utc_now, utc_now_iso
 from pipeline.common.settings import REPO_ROOT, load_settings
-from pipeline.common.storage import BronzeStorage, bronze_key
+from pipeline.ingest.storage import BronzeStorage, bronze_key
 
 LOCAL_DIR = REPO_ROOT / "data" / "local"
 REQUIRED_COLUMNS = ["game_id", "season", "game_type", "week", "gameday", "gametime",

@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timezone
 
 from pipeline.common.run_context import utc_now_iso
-from pipeline.common.storage import bronze_key, envelope
+from pipeline.ingest.storage import bronze_key, envelope
 
 # Game events look like nfl-<away>-<home>-<YYYY-MM-DD>. Props and futures have longer slugs.
 GAME_SLUG = re.compile(r"^nfl-([a-z]+)-([a-z]+)-(\d{4}-\d{2}-\d{2})$")

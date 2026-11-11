@@ -7,7 +7,7 @@ import json
 import sys
 from datetime import datetime, timezone
 
-import pipeline.common.storage as storage_mod
+import pipeline.ingest.storage as storage_mod
 import pipeline.ingest.gamma_events as job
 from pipeline.checks.gamma_match import match_season
 from pipeline.common.gamma import moneyline_games
@@ -55,7 +55,6 @@ def run_job(tmp_path, monkeypatch, fake_get, argv):
     monkeypatch.setattr(storage_mod, "LOCAL_ROOT", tmp_path)
     monkeypatch.setattr(job, "LOCAL_DIR", tmp_path / "local")
     monkeypatch.setattr(job.HttpClient, "get", fake_get)
-    monkeypatch.setenv("BRONZE_STORAGE", "local")
     monkeypatch.setattr(sys, "argv", argv)
     job.main()
     return [json.loads(p.read_text()) for p in sorted(tmp_path.rglob("events_keyset/**/_manifest.json"))]

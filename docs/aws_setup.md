@@ -37,16 +37,15 @@ We will walk through this when the first script is written:
 2. Test with `aws s3 ls s3://<bucket-name> --profile nfl-project`.
 3. Copy `.env.example` to `.env` and fill in the MySQL values.
 
-## Getting the bronze data (teammates)
+## Reading bronze data from Silver
 
-Bronze data is not in GitHub (`data/` is gitignored). S3 is the shared copy. After steps 1 and 2 above, from the repo root:
+Bronze data is not in GitHub (`data/` is gitignored). S3 is the shared handoff from Bronze to Silver. Silver reads it directly, so no download script is needed.
 
 ```
-bash scripts/pull_bronze.sh              # everything, about 3.3 GB
-bash scripts/pull_bronze.sh nflverse     # or just one subfolder
+python -m pipeline.silver.pipeline
 ```
 
-Files land in `data/bronze/Bronze`, where the pipeline expects them. Rerun anytime to get new files. Jaysen runs the API pulls and uploads with `bash scripts/sync_bronze.sh` (D-023), so teammates only download.
+Jaysen runs the API pulls and uploads with `bash pipeline/bronze/sync_bronze.sh` (D-023). Silver then reads those S3 objects through `pipeline/silver/pipeline.py`.
 
 ## Parked for later (D-011)
 

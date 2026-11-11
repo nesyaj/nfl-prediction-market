@@ -1,3 +1,3 @@
 # app
 
-Streamlit application. Not started (course week 6 to 9).
+For files in relation to the Streamlit application.

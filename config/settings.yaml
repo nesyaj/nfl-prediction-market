@@ -7,6 +7,9 @@ seasons:            # D-018. Polymarket has no NFL game events before 2024.
   - 2026            # games played to date
 
 s3:
+  bucket: nfl-polymarket-2026
+  profile: nfl-project
+  region: us-east-1
   bronze_prefix: Bronze   # matches the folder already created in the bucket
   # Key pattern: Bronze/<source>/<endpoint>/season=<YYYY>/dt=<YYYY-MM-DD>/<file>.json
 

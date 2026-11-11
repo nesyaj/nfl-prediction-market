@@ -11,7 +11,7 @@ A descriptive dashboard for exploring how Polymarket priced NFL games. Users can
 | 3 | Market activity | Which games attract the most trading, and when? |
 | 4 | Wallet network | Which wallets keep showing up in the same markets? |
 
-## Data sources
+## Data Sources
 
 | Source | What we use it for | Access |
 |---|---|---|
@@ -33,7 +33,7 @@ Each phase has a check that must pass before the next one starts.
 | 5 | Gold: star schema built in MySQL | Grain checks pass | Not started |
 | 6 | Milestone 3: 4+ analytical queries and one optimization | Before/after EXPLAIN ANALYZE numbers | Not started |
 
-## Repo layout
+## Repo Layout
 
 ```
 docs/         decisions, feasibility memo, data model, course requirements, AWS setup
@@ -51,12 +51,47 @@ infra/        Docker, deploy, teardown (later)
 
 ## Setup
 
-Full setup steps (Python environment, pinned dependencies, AWS profile, MySQL connection) will be added in Phase 1 when the first script is written. Until then:
+Each teammate must configure their own AWS credentials and local RDS settings.
+Credentials are never stored in this repository.
 
-1. Copy `.env.example` to `.env` and fill in values from the teammate managing AWS (see `docs/aws_setup.md`).
-2. Never commit `.env` or anything in `data/`.
+1. Install the Python dependencies:
 
-## Rules for the team
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+2. Configure the AWS profile used by the pipeline:
+
+   ```bash
+   aws configure --profile nfl-project
+   ```
+
+   Enter your own IAM credentials when prompted:
+
+   ```text
+   AWS Access Key ID:      your IAM access key
+   AWS Secret Access Key:  matching secret access key
+   Default region name:    us-east-1
+   Default output format:  json
+   ```
+
+   This saves that teammate's AWS credentials in their own
+   `~/.aws/credentials` file, outside the repository. The pipeline will not ask
+   for credentials interactively. It will stop with a credentials error if the
+   profile has not been configured.
+
+3. Copy `.env.example` to `.env` and enter the RDS connection values:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Each teammate needs their own local `.env`. The file is ignored by Git and
+   must never be committed or shared through the repository.
+
+4. Never commit `.env`, AWS credentials, or anything in `data/`.
+
+## Rules for the Team
 
 - Discuss a change before building it. Small steps, each verified.
 - Log decisions in `docs/decisions.md` with the date and the reason.
