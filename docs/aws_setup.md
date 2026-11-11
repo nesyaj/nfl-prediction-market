@@ -37,6 +37,17 @@ We will walk through this when the first script is written:
 2. Test with `aws s3 ls s3://<bucket-name> --profile nfl-project`.
 3. Copy `.env.example` to `.env` and fill in the MySQL values.
 
+## Getting the bronze data (teammates)
+
+Bronze data is not in GitHub (`data/` is gitignored). S3 is the shared copy. After steps 1 and 2 above, from the repo root:
+
+```
+bash scripts/pull_bronze.sh              # everything, about 3.3 GB
+bash scripts/pull_bronze.sh nflverse     # or just one subfolder
+```
+
+Files land in `data/bronze/Bronze`, where the pipeline expects them. Rerun anytime to get new files. Jaysen runs the API pulls and uploads with `bash scripts/sync_bronze.sh` (D-023), so teammates only download.
+
 ## Parked for later (D-011)
 
 - Each teammate should have their own IAM user or role instead of shared keys.

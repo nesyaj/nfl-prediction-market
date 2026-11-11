@@ -28,10 +28,12 @@ The `run_id=` folder keeps reruns on the same day from colliding, so nothing is 
 
 ## S3 (D-023)
 
-Keep `BRONZE_STORAGE=local`. Resume logic and checks read the local folder only, so `s3` mode would hide new files from them. After each ingest run, from the repo root:
+Keep `BRONZE_STORAGE=local`. Resume logic and checks read the local folder only, so `s3` mode would hide new files from them. After each ingest run, upload with:
 
 ```
-aws s3 sync data/bronze/Bronze s3://nfl-polymarket-2026/Bronze --profile nfl-project --exclude ".DS_Store"
+bash scripts/sync_bronze.sh            # add --dryrun to preview
 ```
+
+Teammates download with `bash scripts/pull_bronze.sh` (optionally a subfolder, such as `nflverse`). Both wrap `aws s3 sync` and never delete.
 
 Keys live in `~/.aws/credentials` under the `nfl-project` profile (`aws configure --profile nfl-project`). Never use `--delete`.
