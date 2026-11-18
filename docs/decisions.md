@@ -97,6 +97,15 @@ Keep local bronze as the ingestion working copy. After every ingest run, upload 
 **Reason:** NFLverse `games.csv` has no team names or divisions, and they almost never change. Gamma outcome labels include trailing spaces, short names (Bucs, Jags), a misspelling (Sehawks), and codes (LAR); every one seen in 2024 to 2026 bronze now maps. Run IDs from `new_run_id()` are readable strings of about 45 characters, already used in bronze paths and logs.
 **Watch:** the alias `no` maps to the Saints. The Gamma loader must drop Yes/No and Over/Under markets before looking up outcome labels.
 
+### D-025 | 2026-11-17 | A tie is a loss for both sides
+For tied games, `is_winner` is FALSE for both outcome tokens (silver and gold), and calibration and Brier scores count both teams as not winning. Replaces the earlier plan (data model doc) to store NULL.
+**Reason:** the question is "when a team is priced at p%, does it win p% of the time?" A team that ties did not win. Anyone who bought either side as the winner did not get a full payout.
+**Watch:** Polymarket settles a tie at 0.5 / 0.5, so a holder gets half back, not zero. `settlement_price` keeps the 0.5, so a payout-based analysis is still possible. Affects 2 games in scope (1 in 2025, 1 in 2026). `dim_game.winner_team_key` stays NULL for ties because neither team won.
+
+### D-026 | 2026-11-17 | Use source IDs, not gold surrogate keys, outside MySQL
+Anything that reads gold from outside MySQL (Neo4j export, dashboard links or caches) identifies rows by `game_id`, `token_id`, `proxy_wallet`, and `team_code`, not by `game_key`, `outcome_key`, `wallet_key`, or `team_key`.
+**Reason:** gold is truncated and rebuilt on every run, so AUTO_INCREMENT keys can change between builds. They stay consistent inside one build, so joins within gold are unaffected.
+
 ## Open (decide when we reach that phase)
 
 | ID | Question | Phase | Starting point |
