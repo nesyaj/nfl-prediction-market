@@ -18,7 +18,7 @@ Polymarket APIs + NFLverse CSV
   -> S3 bronze (raw, unchanged)
   -> RDS MySQL silver (normalized, typed, quality-checked)
   -> RDS MySQL gold (star schema)
-  -> Neo4j Aura (wallet network, later)
+  -> Neo4j AuraDB (wallet graph, 2026 REG; built: pipeline/graph/, docs/data_model/graph.md)
   -> Streamlit on ECS Fargate via GitHub Actions (later)
 ```
 

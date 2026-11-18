@@ -106,6 +106,11 @@ For tied games, `is_winner` is FALSE for both outcome tokens (silver and gold), 
 Anything that reads gold from outside MySQL (Neo4j export, dashboard links or caches) identifies rows by `game_id`, `token_id`, `proxy_wallet`, and `team_code`, not by `game_key`, `outcome_key`, `wallet_key`, or `team_key`.
 **Reason:** gold is truncated and rebuilt on every run, so AUTO_INCREMENT keys can change between builds. They stay consistent inside one build, so joins within gold are unaffected.
 
+### D-027 | 2026-11-17 | Neo4j wallet graph: 2026 REG, rebuilt from gold, no wallet-to-wallet edges
+Neo4j AuraDB Free holds a read-only projection of gold for 2026 REG: `Trader`, `Market`, `Game`, `Week`, `Team` nodes and one `TRADED` relationship per wallet and market with 29 stored sums, counts, and timestamps (pre and post kickoff). Loaded only through `pipeline/graph/extract.py` (validated manifest) and `pipeline/graph/load_neo4j.py` (MERGE + overwrite, `load_id`, cleanup after checks pass). Ratios are computed in queries, not stored. Wallet-to-wallet pairs are computed at query time, not stored.
+**Reason:** about 21K nodes and 101K relationships fit AuraDB Free (200K / 400K); all seasons would exceed the relationship limit. Materialized pairs would be 10M to 43M. Gold stays authoritative, so the graph can be dropped and rebuilt. Design: `docs/data_model/graph.md`.
+**Watch:** taker fills only, so shared markets do not mean two wallets traded with each other, and net traded shares are not holdings. AuraDB Free pauses after about 3 days without writes.
+
 ## Open (decide when we reach that phase)
 
 | ID | Question | Phase | Starting point |

@@ -1,0 +1,46 @@
+=== C1. Scope size. Expected: games 136, markets 136, trades 306068, wallets 20740, max_week 9
+games | markets | trades | wallets | min_week | max_week | pregame_trades | post_kickoff_trades
+136 | 136 | 306068 | 20740 | 1 | 9 | 98663 | 207405
+
+=== C2. Gold fact_trade vs silver trade for 2026 REG. Expected: difference 0
+silver_minus_gold
+0
+
+=== C3. Grouping by wallet + game must not collapse markets.
+game_id | markets | conditions | tokens
+(0 rows)
+
+=== C4. Each game's two tokens are one home and one away. Expected: 0 rows
+game_id | home_tokens
+(0 rows)
+
+=== C5. Proposed graph extract (wallet x game x market) reconciled to agg_wallet_game.
+rows_extract | rows_agg | matched | multi_market_rows | trade_mismatch | volume_mismatch | tokens_mismatch | time_mismatch
+100442 | 100442 | 100442 | 0 | 0 | 0 | 0 | 0
+
+=== C6. Totals reconcile (trades and volume). Expected: both differences 0
+trade_diff | volume_diff
+0 | 0.000000
+
+=== C7. Settlement states for games in scope. Expected: resolved 135, tie 1, unresolved 0;
+status | games | tie_score_mismatch
+resolved | 135 | 0
+tie | 1 | 0
+
+=== C7. Settlement states for games in scope. Expected: resolved 135, tie 1, unresolved 0;
+game_id | winner_team_key | outcome_label | settlement_price | is_winner
+2026_05_NYG_WAS | None | Giants | 0.500000 | 0
+2026_05_NYG_WAS | None | Commanders | 0.500000 | 0
+
+=== C8. Graph size estimate. Expected: about 20740 traders, 100442 TRADED, 47627 with pregame activity
+trader_nodes | traded_rels
+20740 | 100442
+
+=== C8. Graph size estimate. Expected: about 20740 traders, 100442 TRADED, 47627 with pregame activity
+traded_rels_with_pregame
+47627
+
+=== C9. Value domains used by the formulas. Expected: only BUY/SELL; no NULL notional
+side | trades | null_notional
+BUY | 266875 | 0
+SELL | 39193 | 0
