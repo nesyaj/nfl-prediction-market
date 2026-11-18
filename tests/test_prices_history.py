@@ -6,7 +6,7 @@ Run from the repo root:  python -m pytest tests -q
 import json
 import sys
 
-import pipeline.common.storage as storage_mod
+import pipeline.ingest.storage as storage_mod
 import pipeline.ingest.prices_history as job
 from tests.test_trades import FakeResponse, setup_bronze
 
@@ -29,7 +29,6 @@ def run(tmp_path, monkeypatch):
     monkeypatch.setattr(storage_mod, "LOCAL_ROOT", tmp_path)
     monkeypatch.setattr(job, "LOCAL_DIR", tmp_path / "local")
     monkeypatch.setattr(job.HttpClient, "get", fake_get)
-    monkeypatch.setenv("BRONZE_STORAGE", "local")
     monkeypatch.setattr(sys, "argv", ["prices_history", "--season", "2025"])
     job.main()
     return [json.loads(p.read_text())["summary"] for p in sorted(tmp_path.rglob("prices_history_long/**/_manifest.json"))]

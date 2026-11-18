@@ -1,11 +1,82 @@
-# pipeline
+# Pipeline
 
-Python code that moves data through the layers. Run modules from the repo root, for example `python -m pipeline.ingest.gamma --season 2025`.
+Run all commands from the repository root. Complete the setup in the main
+`README.md` before running the pipeline.
 
-| Folder | Purpose | Phase |
-|---|---|---|
-| common/ | Shared helpers: HTTP client with retries and rate limiting, logging, S3 and MySQL connections, settings loader | 1 |
-| ingest/ | One module per source. Pulls from the API or file and writes raw (bronze) files. No cleaning here. | 1, 3 |
-| checks/ | Read local bronze and write reports (for example, capture coverage vs. NFLverse). No API calls | 1 |
-| silver/ | Reads bronze, cleans and types data, runs data-quality checks, loads silver tables in MySQL | 4 |
-| gold/ | Builds the star schema from silver using SQL in MySQL | 5 |
+```text
+Ingest -> Bronze -> Silver -> Gold
+```
+
+## 1. Ingest
+
+Ingest pulls raw data from NFLverse and the Polymarket APIs. The responses are
+saved locally under `data/bronze/Bronze/`. Run the complete Ingest process with:
+
+```bash
+python -m pipeline.ingest.run_all
+```
+
+By default, this reads the season list from `config/settings.yaml`, which is
+currently 2024, 2025, and 2026.
+
+To pull only selected seasons:
+
+```bash
+python -m pipeline.ingest.run_all --season 2025 2026
+```
+
+The `--season` option overrides the default season list. NFLverse still
+downloads its single all-seasons schedule file because that source is not
+separated by season.
+
+The coordinator runs NFLverse, Gamma events, trades, long-range prices, and the
+detailed 2026 prices in the required order. It stops if any step fails. The
+scripts can be rerun, and completed markets are skipped where supported.
+
+## 2. Bronze
+
+Bronze uploads the raw local files to the project S3 bucket. Preview the upload
+first:
+
+```bash
+bash pipeline/bronze/sync_bronze.sh --dryrun
+```
+
+Then upload new files:
+
+```bash
+bash pipeline/bronze/sync_bronze.sh
+```
+
+The sync does not delete existing S3 files. It uses the `nfl-project` AWS
+profile and uploads to `s3://nfl-polymarket-2026/Bronze/`.
+
+## 3. Silver
+
+Silver reads Bronze directly from S3, transforms the data with pandas, creates
+the seven MySQL table structures, and upserts the rows into RDS.
+
+Test a small sample without changing RDS:
+
+```bash
+python -m pipeline.silver.pipeline --season 2025 --dry-run --limit-files 1
+```
+
+Run the complete Silver load:
+
+```bash
+python -m pipeline.silver.pipeline
+```
+
+Resume only the trade phase without reprocessing prices:
+
+```bash
+python -m pipeline.silver.pipeline --only trades
+```
+
+The first complete load processes the full historical dataset and can take a
+long time. Unique keys and upserts prevent duplicate Silver rows.
+
+## 4. Gold
+
+Gold has not been built yet.

@@ -37,6 +37,16 @@ We will walk through this when the first script is written:
 2. Test with `aws s3 ls s3://<bucket-name> --profile nfl-project`.
 3. Copy `.env.example` to `.env` and fill in the MySQL values.
 
+## Reading bronze data from Silver
+
+Bronze data is not in GitHub (`data/` is gitignored). S3 is the shared handoff from Bronze to Silver. Silver reads it directly, so no download script is needed.
+
+```
+python -m pipeline.silver.pipeline
+```
+
+Jaysen runs the API pulls and uploads with `bash pipeline/bronze/sync_bronze.sh` (D-023). Silver then reads those S3 objects through `pipeline/silver/pipeline.py`.
+
 ## Parked for later (D-011)
 
 - Each teammate should have their own IAM user or role instead of shared keys.

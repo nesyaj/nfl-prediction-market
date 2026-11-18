@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone
 from pipeline.common.http_client import HttpClient
 from pipeline.common.run_context import get_logger, new_run_id, utc_now, utc_now_iso
 from pipeline.common.settings import REPO_ROOT, load_settings
-from pipeline.common.storage import BronzeStorage, bronze_key, envelope
+from pipeline.ingest.storage import BronzeStorage, bronze_key, envelope
 
 SEASON = 2026
 GAME_SLUG = re.compile(r"^nfl-[a-z]+-[a-z]+-\d{4}-\d{2}-\d{2}$")

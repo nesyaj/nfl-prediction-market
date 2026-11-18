@@ -1,3 +1,5 @@
-# gold
+# Gold
 
-Silver to gold star schema build. Empty until Phase 5.
+Builds the final connected analytical model from the Silver tables in RDS.
+
+This stage has not been implemented yet.

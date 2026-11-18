@@ -8,7 +8,7 @@ import io
 import json
 import sys
 
-import pipeline.common.storage as storage_mod
+import pipeline.ingest.storage as storage_mod
 import pipeline.ingest.trades as job
 
 TOKENS = json.dumps(["1" * 77, "2" * 77])
@@ -75,7 +75,6 @@ def run(tmp_path, monkeypatch, argv, fake_get):
     monkeypatch.setattr(storage_mod, "LOCAL_ROOT", tmp_path)
     monkeypatch.setattr(job, "LOCAL_DIR", tmp_path / "local")
     monkeypatch.setattr(job.HttpClient, "get", fake_get)
-    monkeypatch.setenv("BRONZE_STORAGE", "local")
     monkeypatch.setattr(sys, "argv", ["trades", *argv])
     job.main()
     return [json.loads(p.read_text()) for p in sorted(tmp_path.rglob("trades/**/_manifest.json"))]

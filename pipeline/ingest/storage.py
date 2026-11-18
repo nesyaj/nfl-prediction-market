@@ -1,17 +1,14 @@
-"""Bronze storage writer: local folder now, S3 later.
+"""Write immutable raw API responses to the local bronze working area.
 
-Both backends use the same key, for example:
+Files use the same key that sync_bronze.sh later uploads to S3, for example:
     Bronze/polymarket_data/prices_history/season=2026/dt=2026-11-03/<file>.json
 
 Local:  <repo>/data/bronze/<key>
-S3:     s3://<S3_BUCKET>/<key>
 
-Pick the backend with BRONZE_STORAGE in .env ("local" is the default, "s3" uploads).
 Bronze is immutable, so write_json refuses to overwrite an existing key.
 """
 
 import json
-import os
 
 from pipeline.common.settings import REPO_ROOT
 
@@ -51,41 +48,22 @@ def bronze_key(prefix, source, endpoint, season, dt, *parts):
 
 class BronzeStorage:
     def __init__(self, backend=None):
-        self.backend = (backend or os.environ.get("BRONZE_STORAGE", "local")).lower()
-        if self.backend == "s3":
-            import boto3  # only needed when uploading to S3
-
-            session = boto3.Session(profile_name=os.environ.get("AWS_PROFILE"),
-                                    region_name=os.environ.get("AWS_REGION"))
-            self.s3 = session.client("s3")
-            self.bucket = os.environ["S3_BUCKET"]
-        elif self.backend != "local":
-            raise ValueError(f"Unknown BRONZE_STORAGE: {self.backend}")
+        if backend not in (None, "local"):
+            raise ValueError("BronzeStorage writes locally; use sync_bronze.sh to upload to S3")
 
     def describe(self):
-        return f"s3://{self.bucket}" if self.backend == "s3" else str(LOCAL_ROOT)
+        return str(LOCAL_ROOT)
 
     def exists(self, key):
-        if self.backend == "local":
-            return (LOCAL_ROOT / key).exists()
-        from botocore.exceptions import ClientError
-
-        try:
-            self.s3.head_object(Bucket=self.bucket, Key=key)
-            return True
-        except ClientError:
-            return False
+        return (LOCAL_ROOT / key).exists()
 
     def write_bytes(self, key, data, content_type="application/octet-stream"):
         """Write raw bytes exactly as given. Raises FileExistsError rather than overwrite bronze."""
         if self.exists(key):
             raise FileExistsError(f"Bronze key already exists: {key}")
-        if self.backend == "local":
-            path = LOCAL_ROOT / key
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        else:
-            self.s3.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type)
+        path = LOCAL_ROOT / key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
         return key
 
     def write_json(self, key, record):

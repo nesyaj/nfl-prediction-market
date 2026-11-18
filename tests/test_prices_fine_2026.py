@@ -7,7 +7,7 @@ import json
 import sys
 from datetime import timedelta
 
-import pipeline.common.storage as storage_mod
+import pipeline.ingest.storage as storage_mod
 import pipeline.ingest.prices_fine_2026 as job
 from pipeline.common.run_context import utc_now
 
@@ -69,7 +69,6 @@ def test_full_run(tmp_path, monkeypatch):
     monkeypatch.setattr(storage_mod, "LOCAL_ROOT", tmp_path / "bronze")
     monkeypatch.setattr(job, "LOCAL_DIR", tmp_path / "local")
     monkeypatch.setattr(job.HttpClient, "get", fake_get)
-    monkeypatch.setenv("BRONZE_STORAGE", "local")
     monkeypatch.setattr(sys, "argv", ["prices_fine_2026"])
     job.main()
 
