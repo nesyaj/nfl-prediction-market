@@ -19,6 +19,29 @@ A descriptive dashboard for exploring how Polymarket priced NFL games. Users can
 | Polymarket Data API / CLOB API | Price history, trades, wallet positions | Public, no key |
 | NFLverse schedules (CSV) | Official game IDs, season, week, game type, home/away, final scores | Public file |
 
+Seasons in scope: 2024, 2025, and 2026 to date. NFLverse is the source of truth for games, weeks, and scores. Polymarket is the source for markets, prices, trades, and wallets.
+
+### Known data limits
+
+- 2024 and 2025 price history is only available in 12-hour buckets, so checkpoint prices (for example, 24h and 1h before kickoff) come from trades instead (D-017).
+- 2026 has finer price history, but Polymarket expires fine-grained history after a few weeks, so it must be captured during the season.
+- Polymarket's own week labels and scores are unreliable, so week and score always come from NFLverse.
+
+Full decision log: `docs/decisions.md`.
+
+## Architecture
+
+```text
+Polymarket APIs + NFLverse CSV
+  -> Ingest (Python)            raw responses saved to data/bronze/
+  -> S3 Bronze                  s3://nfl-polymarket-2026/Bronze/ (raw, never edited)
+  -> RDS MySQL `silver` schema  7 normalized tables, loaded from S3
+  -> RDS MySQL `gold` schema    star schema built from silver
+  -> Neo4j (wallet network) and Streamlit dashboard (in progress / planned)
+```
+
+Run commands for each stage are in `pipeline/README.md`.
+
 ## Plan to Milestone 3
 
 Each phase has a check that must pass before the next one starts.
@@ -26,27 +49,34 @@ Each phase has a check that must pass before the next one starts.
 | Phase | Work | Gate | Status |
 |---|---|---|---|
 | 0 | Decisions and repo skeleton | Decisions logged, repo on GitHub | Done (2026-10-28) |
-| 1 | Feasibility: what price and trade history can we get? | Go/adjust memo for each question | Next |
-| 2 | Data model: silver (normalized) and gold (star), MySQL DDL | DDL builds cleanly; grain written for every table | Not started |
-| 3 | Bronze: raw files and NFLverse into S3 with a manifest | All 2025 games present; files match manifest | Not started |
-| 4 | Silver: S3 to MySQL with data-quality checks and rejection log | Counts reconcile; every market maps to one game | Not started |
-| 5 | Gold: star schema built in MySQL | Grain checks pass | Not started |
+| 1 | Feasibility: what price and trade history can we get? | Go/adjust memo for each question | Done (2026-11-03) |
+| 2 | Data model: silver (normalized) and gold (star), MySQL DDL | DDL builds cleanly; grain written for every table | Silver done; gold v0.2 drafted |
+| 3 | Bronze: raw files and NFLverse into S3 with a manifest | All 2024 to 2026 games present; files match manifest | Done (2026-11-04) |
+| 4 | Silver: S3 to MySQL with data-quality checks and rejection log | Counts reconcile; every market maps to one game | Loaded; rejection logging being restored |
+| 5 | Gold: star schema built in MySQL | Grain and reconciliation checks pass | In progress (`gold-ddl` branch) |
 | 6 | Milestone 3: 4+ analytical queries and one optimization | Before/after EXPLAIN ANALYZE numbers | Not started |
 
 ## Repo Layout
 
 ```
-docs/         decisions, feasibility memo, data model, course requirements, AWS setup
-config/       non-secret settings (settings.yaml)
-pipeline/     Python: common helpers, ingest (bronze), silver, gold
-sql/          ddl, analytics queries, optimization evidence
-tests/        pytest
-notebooks/    exploration; reference/ holds the original Colab notebooks
-data/         local data, gitignored
-app/          Streamlit (later)
-graph/        Neo4j (later)
-infra/        Docker, deploy, teardown (later)
-.github/      CI/CD workflows (later)
+docs/          decisions, feasibility, data model, course requirements, AWS setup,
+               handoff notes, reviews/
+config/        non-secret settings (settings.yaml) and seeds/ (team reference data)
+pipeline/      Python, one folder per stage (see pipeline/README.md)
+  common/        shared helpers: settings, logging, HTTP client, Gamma parsing
+  ingest/        pull NFLverse and Polymarket data into local bronze
+  bronze/        sync local bronze to S3
+  checks/        coverage and game-matching checks
+  silver/        S3 bronze -> RDS silver
+  gold/          RDS silver -> RDS gold
+sql/           ddl/ (gold.sql), gold/ (build_gold.sql), analytics/, optimization/
+tests/         pytest
+notebooks/     exploration; reference/ holds the original Colab notebooks
+data/          local data and run logs, gitignored
+graph/         Neo4j wallet network (in progress)
+app/           Streamlit dashboard (planned)
+infra/         Docker, deploy, teardown (planned)
+.github/       CI/CD workflows (planned)
 ```
 
 ## Setup
@@ -86,10 +116,30 @@ Credentials are never stored in this repository.
    cp .env.example .env
    ```
 
+   Use these values for the shared project resources:
+
+   ```text
+   S3_BUCKET=nfl-polymarket-2026
+   MYSQL_DATABASE=silver
+   ```
+
+   Silver tables live in the `silver` schema. Gold tables live in a separate
+   `gold` schema on the same RDS server; the gold scripts switch to it
+   themselves, so `MYSQL_DATABASE` stays `silver`. Get the host, user, and
+   password from the teammate managing AWS (see `docs/aws_setup.md`).
+
    Each teammate needs their own local `.env`. The file is ignored by Git and
    must never be committed or shared through the repository.
 
 4. Never commit `.env`, AWS credentials, or anything in `data/`.
+
+5. Confirm the setup by running the tests:
+
+   ```bash
+   python -m pytest
+   ```
+
+   Then follow `pipeline/README.md` to run each stage.
 
 ## Rules for the Team
 
