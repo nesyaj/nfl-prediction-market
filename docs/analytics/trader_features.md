@@ -1,6 +1,6 @@
 # Trader intelligence: feature catalog and research plan
 
-Status (2026-11-18): **v2.1. Phase A and Phase B approved.** Phase A confirmed against Gold (585 of 585 values); Phase B gold run validated (67 of 67) and matches the local build except one documented descriptive column (`pipeline/features/README.md`). No clustering. Similarity and community analysis are independent workstreams, not part of the Phase B dataset.
+Status (2026-11-18): **v2.1. Phase A and Phase B approved.** Phase A confirmed against Gold (585 of 585 values); Phase B gold run validated (67 of 67) and matches the local build except one documented descriptive column (`pipeline/features/README.md`). No clustering. Similarity and community analysis are independent workstreams, not part of the Phase B dataset. Phase C (participation similarity) design approved 2026-11-18 (D-028); its authoritative definitions are in `docs/analytics/similarity.md`, which supersedes section 4.2 where they differ.
 
 Research question: **can we identify distinct types of prediction market traders based solely on their observed trading behavior?**
 
@@ -49,7 +49,7 @@ Wording rule for every feature name, chart, and dashboard label: "taker BUY noti
 | Similarity cohorts | `_all`: `n_games >= 3` (7,367). `_pre`: `n_games_pre >= 3` (3,869) | profile section 8 |
 | `fav_cut`, `longshot_cut`, `near_cert_cut` | 0.65, 0.35, 0.95 | profile section 6, approved 2026-11-18 |
 | `burst_seconds` | 10 (sensitivity 60) | profile section 7, approved 2026-11-18 |
-| `sim_min_shared`, `sim_k`, `sim_tau` | 2, 5, 0.5 | sensitivity in Phase C |
+| `sim_min_shared`, `sim_k`, `sim_tau` | 3, 5, 0.5 (`min_shared` was 2 before D-028) | `pipeline/similarity/params.py`; sensitivity in Phase C |
 | Price precision | Price thresholds are applied to gold `DECIMAL(7,6)` prices in SQL (exact). Any Python comparison rounds to 6 decimals first | 35% of raw bronze prices have more than 6 decimals (profile 1) |
 | Population | All wallets for descriptive features; the cohort only for clustering inputs. Outliers and raw values preserved | approved 2026-11-18 |
 
@@ -93,7 +93,6 @@ gold (RDS, read-only, consistent snapshot)
   -> sql/analytics/features/Q0..Q7.sql      parameterized query library
   -> pipeline/features/extract.py           runs Q1..Q7 in one READ ONLY transaction
   -> pipeline/features/derive.py            pure functions: ratios, medians, streaks, entropy
-  -> pipeline/features/similarity.py        sparse-matrix similarity summaries (_pre and _all)
   -> data/local/features/<run_id>/
        wallet_features.parquet              one row per wallet: raw features + support columns + indicators
        registry.json                        feature definitions, units, supports, experiment sets (copy of the registry used)
@@ -102,6 +101,8 @@ gold (RDS, read-only, consistent snapshot)
 Neo4j (already loaded)
   -> graph/cypher/C1..C3.cypher             parameterized ego queries
 ```
+
+Phase C (D-028) is a separate pipeline: `pipeline/similarity/` writes `data/local/similarity/<run_id>/`, never `wallet_features.parquet`. See `docs/analytics/similarity.md`.
 
 - **Feature registry** (`pipeline/features/registry.py`): name, pillar, definition, unit, support column, valid range, source query, experiment set (`A`, `B`, `D`, or none), interpretation text. Notebooks select inputs from it; the dashboard reads tooltips from it.
 - **Raw features only.** Transforms, scaling, imputation, and feature selection happen inside each analysis notebook and are recorded there.
@@ -171,7 +172,7 @@ Neo4j templates (parameters `$wallet`, `$window` in {`pre`, `all`}, `$week_min`,
 
 | ID | Purpose | Pattern |
 |---|---|---|
-| **C1** `ego_neighbours` | Top-k wallets sharing markets with one wallet: shared count, Jaccard, Adamic-Adar | `(me:Trader {proxy_wallet:$wallet})-[a:TRADED]->(m)<-[b:TRADED]-(o:Trader)`; `pre` requires `a.pre_trades > 0 AND b.pre_trades > 0`; week filter via `(m)-[:FOR_GAME]->(g:Game)` |
+| **C1** `ego_neighbours` | Top-k wallets sharing markets with one wallet: shared count, Jaccard (Adamic-Adar removed, D-028). Validation variant C1v reproduces every Python similarity metric (`similarity.md` section 6) | `(me:Trader {proxy_wallet:$wallet})-[a:TRADED]->(m)<-[b:TRADED]-(o:Trader)`; `pre` requires `a.pre_trades > 0 AND b.pre_trades > 0`; week filter via `(m)-[:FOR_GAME]->(g:Game)` |
 | **C2** `pair_detail` | Two wallets side by side in shared markets: BUY and SELL shares per token, timing | Two TRADED edges into the same Market |
 | **C3** `neighbour_markets` | Markets traded by `me`'s neighbours that `me` did not trade | C1, then `(o)-[:TRADED]->(m2) WHERE NOT (me)-[:TRADED]->(m2)` |
 
@@ -226,14 +227,17 @@ Participation similarity: which wallets trade the same markets. `_pre` uses mark
 
 **Set `G` for all.** These features describe the same participation structure that community detection uses, so they are excluded from both clustering experiments to keep the comparison between behavioural clusters and communities fair (section 7.4).
 
+**Updated by D-028 (2026-11-18).** These columns are written to a separate similarity dataset (`data/local/similarity/<run_id>/wallet_similarity.parquet`), not to `wallet_features.parquet`. Full definitions, null models, and column list: `docs/analytics/similarity.md`.
+
 | ID | Feature | Interpretation | Definition [unit] | Support | Source | Approach | Limitations | Validation | Set |
 |---|---|---|---|---|---|---|---|---|---|
-| M1 | `sim_max_jaccard_{pre,all}` | Has a near-twin in market selection | max over other cohort wallets of `|G_w ∩ G_o| / |G_w ∪ G_o|` [index, 0 to 1] | cohort membership | `ft.wallet_key, game_key, is_pregame` (or `TRADED.pre_trades`) | Python sparse blocks, top-k per row; C1 spot checks | Co-participation only, not trading with each other; twins may be one actor or coincidence | V7, V9, V2 | G |
-| M2 | `sim_topk_mean_jaccard_{pre,all}` | Embedded in a group with similar selections | mean of top `sim_k` Jaccard [index] | as M1 | as M1 | as M1 | Depends on `sim_k` | V7, V9, k = 3 / 5 / 10 | G |
-| M3 | `sim_n_neighbours_{pre,all}` | Size of the look-alike set | count with Jaccard >= `sim_tau` and shared >= `sim_min_shared` [count] | as M1 | as M1 | as M1 | Threshold-dependent | V7, sensitivity over `tau` | G |
-| M4 | `sim_topk_mean_aa_{pre,all}` | Look-alike strength after discounting crowded games | mean of top `sim_k` Adamic-Adar scores, `sum over shared m of 1 / ln(wallets in m, same window)` [index] | as M1 | as M1 + Q5 | Python; C1 gives the same score for one wallet | One shared niche game can dominate | V7, V9 | G |
-| M5 | `sim_lift_{pre,all}` | Overlap beyond what market popularity explains | M2 / mean M2 under 20 degree-preserving shuffles [index, near 1 = no excess] | as M1 | as M1 | Python permutation | 20x compute; null model choice matters | V9 | G |
-| M6 | `co_participation_degree_{pre,all}` | Number of wallets sharing `sim_min_shared`+ markets | count [count] | as M1 | as M1 | Python sparse, never stored | Mostly a function of breadth | V6 vs A2 | G |
+| M1 | `sim_max_jaccard_{pre,all}` | Has a near-twin in market selection | max over other cohort wallets of `|G_w ∩ G_o| / |G_w ∪ G_o|` [index, 0 to 1] | cohort membership | Q10 wallet x market incidence (`trades`, `pre_trades`) | Python sparse row blocks; C1v cross-check | Co-participation only, not trading with each other; coarse for 3-market wallets; twins may be one actor or coincidence | VC2, VC4 | G |
+| M2 | `sim_topk_jaccard_{pre,all}` | Embedded in a group with similar selections (**primary**) | mean of the top `sim_k` Jaccard values over all other cohort wallets, zeros included [index] | as M1 | as M1 | as M1 | Depends on `sim_k` | VC2, VC4, k = 3 / 5 / 10 | G |
+| M3 | `sim_n_neighbours_{pre,all}` | Size of the look-alike set | count with Jaccard >= `sim_tau` and shared >= `sim_min_shared` (3) [count] | as M1 | as M1 | as M1 | Threshold-dependent; 3 shared is not identity (`similarity.md` 2.1) | VC4, sensitivity grid | G |
+| M3b | `sim_n_identical_{pre,all}` | Wallets with exactly the same market set | count with `s = d_w = d_o` [count] | as M1 | as M1 | as M1 | Common by chance for 3-market wallets | VC4 | G |
+| ~~M4~~ | ~~`sim_topk_mean_aa`~~ | **Removed (D-028).** Adamic-Adar tracked plain Jaccard (Spearman 0.998 weighted) and wallet breadth (0.99 raw) in exploration; popularity is handled by the null models | | | | | | | |
+| M5 | `sim_lift_{n1,n2}_{pre,all}`, `sim_pct_*`, `sim_p_*`, `sim_null_topk_*`, `sim_null_topk_se_*` | Overlap beyond what activity, popularity, and (N2) timing explain | M2 / null mean of M2 under 200 fixed-margins draws: N1 global, **N2 week-stratified (primary)**; mid-rank percentile; upper-tail p-value; Monte Carlo SE [ratio, share, p] | as M1 | as M1 | Python curveball | Per-wallet p-values are descriptive only (no multiple-testing-valid flags at `R = 200`) | VC6, VC7 | G |
+| M6 | `sim_coparticipants_{pre,all}`, `sim_n_share_any_{pre,all}` | **Diagnostic only**: number of wallets sharing 3+ / 1+ markets | count [count] | as M1 | as M1 | as M1 | Mostly a function of breadth (Spearman about 0.95 with `n_games` in exploration) | VC12 | G |
 
 Profile check: 1.16M pregame and 5.66M all-trade pairs share 2+ markets, so pairs stay unstored.
 
@@ -404,7 +408,7 @@ Only after both exist: contingency tables, ARI and NMI, and per-community behavi
 |---|---|---|---|
 | **A. Profile** | Done: reconciled rebuild, distributions, cohorts, missingness, outliers, thresholds | `docs/analytics/profile_2026_reg.md`, `notebooks/trader_intelligence/phase_a_*.py` | Approved and gold-confirmed 2026-11-18 (585 of 585) |
 | **B. MySQL feature library** | Built 2026-11-18: Q0 to Q9, `extract.py`, `derive.py`, registry, validation, S3, notebook loader, tests | `wallet_features.parquet` + registry + manifest (local, then S3) | Approved 2026-11-18: gold run 67 of 67, gold vs local MATCH |
-| C. Similarity | `similarity.py` (`_pre` and `_all`, top-k only, null model); C1 to C3 Cypher; timings (feeds Milestone 4) | M1 to M6 in the parquet; `graph/cypher/` | V7, V9 |
+| C. Similarity | Design approved 2026-11-18 (D-028). `pipeline/similarity/` (`_pre` and `_all`, per-wallet summaries only, N1 and N2 nulls); C1, C1v, C2, C3 Cypher; SQL vs Cypher timings (feeds Milestone 4). Milestones C0 to C6 in `similarity.md` | Separate dataset `data/local/similarity/<run_id>/`; `graph/cypher/` | VC1 to VC12 (`similarity.md` section 7); C1 implemented, Gold reconciliation pending |
 | D. Validation report | V5 (with drift), V6, V10, NULL rates; final experiment sets | `docs/analytics/feature_validation.md` | Your approval of the A and B input sets |
 | E. Analysis notebooks | 00 to 08 (section 7) | Notebooks and outputs | Separate approval |
 
@@ -421,3 +425,5 @@ Gate before Phase B: Gold confirmation of the profile (profile section 1.1). Pas
 Decided 2026-11-18 (Phase B start): Y13 `token_flow_balance` kept as descriptive only (set `D`); similarity features excluded from both initial clustering experiments; similarity and community analysis kept as independent research workstreams.
 
 Open for the Phase B review: see `pipeline/features/README.md` and the Phase B summary.
+
+Approved on 2026-11-18 (Phase C, D-028): week-stratified null primary; Adamic-Adar removed; cohort-to-cohort neighbours; `min_shared = 3`, `k = 5`, `tau = 0.5`, `R = 200`; separate similarity dataset (one row per in-scope wallet); no Gold schema change for the benchmark; `git_dirty` recorded and clean tree required for gold runs; Phase A and B artifacts unchanged.
