@@ -1,0 +1,51 @@
+{
+  "checked_utc": "2026-11-18T06:20:59+00:00",
+  "status": "confirmed",
+  "local_generated_utc": "2026-11-18T06:20:50+00:00",
+  "gold_generated_utc": "2026-11-18T06:20:58+00:00",
+  "gold_server_version": "8.4.11",
+  "gold_read_at_db": "2026-11-18 06:20:53.752305",
+  "local_environment": {
+    "python": "3.13.11",
+    "platform": "macOS-15.7.3-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.1",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "SQLAlchemy": "2.1.9",
+      "PyMySQL": "1.2.4",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "gold_environment": {
+    "python": "3.13.11",
+    "platform": "macOS-15.7.3-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.1",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "SQLAlchemy": "2.1.9",
+      "PyMySQL": "1.2.4",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "rel_tol": 1e-09,
+  "values_compared": 585,
+  "differences": [],
+  "differences_by_section": {
+    "activity": 0,
+    "cohorts": 0,
+    "historical_participation": 0,
+    "markets": 0,
+    "missingness": 0,
+    "outliers": 0,
+    "reconciliation": 0,
+    "retention": 0,
+    "scale_leakage_spearman": 0,
+    "scope": 0,
+    "similarity_feasibility": 0,
+    "trades": 0
+  }
+}

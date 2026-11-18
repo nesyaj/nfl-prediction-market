@@ -1,0 +1,18 @@
+# Trader intelligence analysis (notebooks/trader_intelligence/).
+# Install on top of the pipeline requirements:  python -m pip install -r requirements-analysis.txt
+# Lower bounds = first releases with Python 3.13 wheels (checked for macOS arm64 and x86_64).
+# Scripts never install packages; notebooks/trader_intelligence/preflight.py reports what is missing.
+-r requirements.txt
+
+numpy>=2.1,<3        # direct import (phase_a_data, phase_a_profile)
+pandas>=2.2.3        # tightens requirements.txt (pandas>=2.0) to the first 3.13-compatible release; 3.x allowed (the project venv runs 3.1)
+scipy>=1.14.1,<2     # required by pandas .corr(method="spearman") in phase_a_profile (scale leakage)
+matplotlib>=3.9.2,<4 # profile figures
+
+# Trader feature library (pipeline/features/)
+pyarrow>=18.0        # wallet_features.parquet (first release with Python 3.13 wheels)
+duckdb>=1.1.1,<2     # --source local: runs the feature SQL on the local gold rebuild; tests
+sqlglot>=30.0,<31    # renders the MySQL feature SQL for DuckDB (major versions change transpilation)
+
+# Research notebooks (notebooks/trader_intelligence/*.ipynb) in VS Code or Jupyter
+ipykernel>=6.29

@@ -1,0 +1,796 @@
+{
+  "generated_utc": "2026-11-18T06:20:58+00:00",
+  "scope": {
+    "season": 2026,
+    "game_type": "REG",
+    "week_min": 1,
+    "week_max": 9
+  },
+  "environment": {
+    "python": "3.13.11",
+    "platform": "macOS-15.7.3-arm64-arm-64bit-Mach-O",
+    "packages": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.1",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "SQLAlchemy": "2.1.9",
+      "PyMySQL": "1.2.4",
+      "PyYAML": "6.0.3"
+    }
+  },
+  "reconciliation": {
+    "source": "gold",
+    "extract": null,
+    "server_version": "8.4.11",
+    "read_at_db": "2026-11-18 06:20:53.752305",
+    "checks": null,
+    "trades": 306068,
+    "wallets": 20740,
+    "games": 136,
+    "notional_usd": 210299871.38,
+    "pregame_trades": 98663,
+    "sell_trades": 39193,
+    "weeks": [
+      1,
+      9
+    ]
+  },
+  "activity": {
+    "n_trades": {
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 2.0,
+      "p75": 7.0,
+      "p90": 19.1,
+      "p95": 39.0,
+      "p99": 156.83,
+      "p99.9": 1326.282,
+      "p100": 16541.0
+    },
+    "n_games": {
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 2.0,
+      "p75": 4.0,
+      "p90": 11.0,
+      "p95": 20.0,
+      "p99": 48.0,
+      "p99.9": 116.522,
+      "p100": 136.0
+    },
+    "weeks_active": {
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 1.0,
+      "p75": 2.0,
+      "p90": 4.0,
+      "p95": 6.0,
+      "p99": 9.0,
+      "p99.9": 9.0,
+      "p100": 9.0
+    },
+    "notional": {
+      "p10": 2.54,
+      "p25": 8.197,
+      "p50": 32.881,
+      "p75": 259.4,
+      "p90": 2037.424,
+      "p95": 8340.187,
+      "p99": 112834.308,
+      "p99.9": 2061328.498,
+      "p100": 10612962.027
+    },
+    "median_trade_notional": {
+      "p10": 1.334,
+      "p25": 3.85,
+      "p50": 10.0,
+      "p75": 49.249,
+      "p90": 250.0,
+      "p95": 763.081,
+      "p99": 5642.388,
+      "p99.9": 50854.483,
+      "p100": 417216.065
+    },
+    "shares": {
+      "one_trade": 0.3745,
+      "one_game": 0.4976,
+      "one_week": 0.633,
+      "no_pregame_trade": 0.3734,
+      "only_pregame": 0.3697,
+      "any_sell": 0.3688,
+      "seen_in_prior_seasons": 0.1574
+    },
+    "concentration": {
+      "notional": {
+        "top_1pct_share": 0.847,
+        "top_10pct_share": 0.9854,
+        "bottom_50pct_share": 0.0005,
+        "gini": 0.983
+      },
+      "n_trades": {
+        "top_1pct_share": 0.4986,
+        "top_10pct_share": 0.7802,
+        "bottom_50pct_share": 0.0424,
+        "gini": 0.8335
+      }
+    }
+  },
+  "cohorts": {
+    "candidates": [
+      {
+        "cohort": "all",
+        "min_trades": 1,
+        "min_games": 1,
+        "wallets": 20740,
+        "wallet_share": 1.0,
+        "trade_share": 1.0,
+        "notional_share": 1.0,
+        "pregame_games>=3": 3869,
+        "retention_eligible(>=4 weeks since entry)": 16801,
+        "active_both_halves": 3947
+      },
+      {
+        "cohort": "games>=2",
+        "min_trades": 1,
+        "min_games": 2,
+        "wallets": 10419,
+        "wallet_share": 0.5024,
+        "trade_share": 0.9493,
+        "notional_share": 0.922,
+        "pregame_games>=3": 3869,
+        "retention_eligible(>=4 weeks since entry)": 8997,
+        "active_both_halves": 3947
+      },
+      {
+        "cohort": "games>=3 & trades>=5",
+        "min_trades": 5,
+        "min_games": 3,
+        "wallets": 6041,
+        "wallet_share": 0.2913,
+        "trade_share": 0.9026,
+        "notional_share": 0.9013,
+        "pregame_games>=3": 3258,
+        "retention_eligible(>=4 weeks since entry)": 5416,
+        "active_both_halves": 3121
+      },
+      {
+        "cohort": "games>=5 & trades>=10",
+        "min_trades": 10,
+        "min_games": 5,
+        "wallets": 3586,
+        "wallet_share": 0.1729,
+        "trade_share": 0.8401,
+        "notional_share": 0.8557,
+        "pregame_games>=3": 2225,
+        "retention_eligible(>=4 weeks since entry)": 3311,
+        "active_both_halves": 2230
+      }
+    ],
+    "grid_wallets_by_min_games_then_min_trades": {
+      "1": {
+        "1": 20740,
+        "3": 9358,
+        "5": 6634,
+        "10": 3949,
+        "20": 2074
+      },
+      "2": {
+        "1": 10419,
+        "3": 8666,
+        "5": 6415,
+        "10": 3887,
+        "20": 2055
+      },
+      "3": {
+        "1": 7367,
+        "3": 7367,
+        "5": 6041,
+        "10": 3831,
+        "20": 2039
+      },
+      "4": {
+        "1": 5842,
+        "3": 5842,
+        "5": 5479,
+        "10": 3726,
+        "20": 2025
+      },
+      "5": {
+        "1": 4815,
+        "3": 4815,
+        "5": 4815,
+        "10": 3586,
+        "20": 2004
+      },
+      "7": {
+        "1": 3564,
+        "3": 3564,
+        "5": 3564,
+        "10": 3183,
+        "20": 1939
+      },
+      "10": {
+        "1": 2516,
+        "3": 2516,
+        "5": 2516,
+        "10": 2516,
+        "20": 1781
+      }
+    }
+  },
+  "missingness": {
+    "all": {
+      "any trade (A, Y1, Y9)": 0.0,
+      "2+ trades (Y7 size CV, Y8)": 0.3745,
+      "2+ games (S6, S7)": 0.4976,
+      "pregame trades (Y3, Y4, Y5)": 0.3734,
+      "pregame BUYs (Y14, Y15, Y16, D1)": 0.3842,
+      "post-kickoff trades (Y6)": 0.3697,
+      "SELL trades (sell-side features)": 0.6312,
+      "within-game gaps (Y17, Y18)": 0.5515,
+      "2+ active weeks (R6, R7)": 0.633,
+      "4+ weeks since entry (R9 trend)": 0.1899,
+      "3+ pregame games (pregame similarity)": 0.8135,
+      "3+ games (all-trade similarity)": 0.6448
+    },
+    "games>=2": {
+      "any trade (A, Y1, Y9)": 0.0,
+      "2+ trades (Y7 size CV, Y8)": 0.0,
+      "2+ games (S6, S7)": 0.0,
+      "pregame trades (Y3, Y4, Y5)": 0.2966,
+      "pregame BUYs (Y14, Y15, Y16, D1)": 0.3069,
+      "post-kickoff trades (Y6)": 0.2303,
+      "SELL trades (sell-side features)": 0.4985,
+      "within-game gaps (Y17, Y18)": 0.3524,
+      "2+ active weeks (R6, R7)": 0.2695,
+      "4+ weeks since entry (R9 trend)": 0.1365,
+      "3+ pregame games (pregame similarity)": 0.6287,
+      "3+ games (all-trade similarity)": 0.2929
+    },
+    "games>=3 & trades>=5": {
+      "any trade (A, Y1, Y9)": 0.0,
+      "2+ trades (Y7 size CV, Y8)": 0.0,
+      "2+ games (S6, S7)": 0.0,
+      "pregame trades (Y3, Y4, Y5)": 0.268,
+      "pregame BUYs (Y14, Y15, Y16, D1)": 0.2758,
+      "post-kickoff trades (Y6)": 0.1293,
+      "SELL trades (sell-side features)": 0.3758,
+      "within-game gaps (Y17, Y18)": 0.1425,
+      "2+ active weeks (R6, R7)": 0.1467,
+      "4+ weeks since entry (R9 trend)": 0.1035,
+      "3+ pregame games (pregame similarity)": 0.4607,
+      "3+ games (all-trade similarity)": 0.0
+    },
+    "games>=5 & trades>=10": {
+      "any trade (A, Y1, Y9)": 0.0,
+      "2+ trades (Y7 size CV, Y8)": 0.0,
+      "2+ games (S6, S7)": 0.0,
+      "pregame trades (Y3, Y4, Y5)": 0.2421,
+      "pregame BUYs (Y14, Y15, Y16, D1)": 0.2482,
+      "post-kickoff trades (Y6)": 0.0976,
+      "SELL trades (sell-side features)": 0.3402,
+      "within-game gaps (Y17, Y18)": 0.0803,
+      "2+ active weeks (R6, R7)": 0.0714,
+      "4+ weeks since entry (R9 trend)": 0.0767,
+      "3+ pregame games (pregame similarity)": 0.3795,
+      "3+ games (all-trade similarity)": 0.0
+    }
+  },
+  "trades": {
+    "notional_per_trade": {
+      "p10": 1.28,
+      "p25": 4.0,
+      "p50": 15.105,
+      "p75": 89.41,
+      "p90": 520.0,
+      "p95": 1637.689,
+      "p99": 10933.795,
+      "p99.9": 87027.036,
+      "p100": 4849074.492
+    },
+    "price_pregame": {
+      "p1": 0.17,
+      "p5": 0.25,
+      "p25": 0.39,
+      "p50": 0.52,
+      "p75": 0.64,
+      "p95": 0.79,
+      "p99": 0.86
+    },
+    "price_post": {
+      "p1": 0.012,
+      "p5": 0.09,
+      "p25": 0.339,
+      "p50": 0.55,
+      "p75": 0.75,
+      "p95": 0.99,
+      "p99": 0.999
+    },
+    "pregame_minutes_before_kickoff": {
+      "p5": 5.0,
+      "p25": 73.0,
+      "p50": 464.0,
+      "p75": 2601.0,
+      "p95": 8564.0
+    },
+    "post_minutes_after_kickoff": {
+      "p5": 7.0,
+      "p25": 48.0,
+      "p50": 114.0,
+      "p75": 166.0,
+      "p95": 199.0,
+      "p99": 219.0,
+      "p100": 336.0
+    },
+    "pregame_final_hour_trade_share": 0.2318,
+    "pregame_over_24h_trade_share": 0.3101,
+    "pregame_buy_price_bands": {
+      "<0.15": 0.0038,
+      "<0.25": 0.0436,
+      "<0.35": 0.131,
+      ">=0.5": 0.5259,
+      ">=0.65": 0.2274,
+      ">=0.75": 0.1031
+    },
+    "post_buy_near_certain_trade_share": {
+      ">=0.9": 0.0905,
+      ">=0.95": 0.0542,
+      ">=0.98": 0.031,
+      ">=0.99": 0.0228
+    },
+    "within_game_gap_share": {
+      "<=0s": 0.111,
+      "<=10s": 0.289,
+      "<=60s": 0.4433,
+      "<=300s": 0.6155
+    },
+    "sell_trade_share": 0.1281,
+    "sells_post_kickoff_share": 0.8534,
+    "post_sells_at_price>=0.95_share": 0.2413,
+    "gap_exactly_60s_share": 0.0145,
+    "gap_59_to_61s_share": 0.0213,
+    "sell_notional_share": 0.1179
+  },
+  "markets": {
+    "wallets": {
+      "p0": 187.0,
+      "p25": 516.75,
+      "p50": 657.0,
+      "p75": 974.75,
+      "p100": 1938.0
+    },
+    "wallets_pre": {
+      "p0": 106.0,
+      "p25": 231.0,
+      "p50": 309.5,
+      "p75": 405.5,
+      "p100": 1082.0
+    },
+    "top_wallet_notional_share": {
+      "p0": 0.062,
+      "p25": 0.121,
+      "p50": 0.164,
+      "p75": 0.231,
+      "p100": 0.778
+    }
+  },
+  "similarity_feasibility": {
+    "pregame_games>=3": {
+      "wallets": 3869,
+      "possible_pairs": 7482646,
+      "pairs_sharing>=1": 2677589,
+      "pairs_sharing>=2": 1161530,
+      "pairs_sharing>=3": 580694
+    },
+    "pregame_games>=5": {
+      "wallets": 2329,
+      "possible_pairs": 2710956,
+      "pairs_sharing>=1": 1497359,
+      "pairs_sharing>=2": 859744,
+      "pairs_sharing>=3": 508005
+    },
+    "all_games>=3": {
+      "wallets": 7367,
+      "possible_pairs": 27132661,
+      "pairs_sharing>=1": 10883610,
+      "pairs_sharing>=2": 5660594,
+      "pairs_sharing>=3": 3292633
+    },
+    "all_games>=5": {
+      "wallets": 4815,
+      "possible_pairs": 11589705,
+      "pairs_sharing>=1": 6736691,
+      "pairs_sharing>=2": 4337538,
+      "pairs_sharing>=3": 2877672
+    }
+  },
+  "retention": {
+    "entry_cohort_sizes": {
+      "1": 4827,
+      "2": 3303,
+      "3": 3343,
+      "4": 2053,
+      "5": 1633,
+      "6": 1642,
+      "7": 1237,
+      "8": 1215,
+      "9": 1487
+    },
+    "weeks_active": {
+      "1": 13129,
+      "2": 3385,
+      "3": 1530,
+      "4": 870,
+      "5": 563,
+      "6": 424,
+      "7": 302,
+      "8": 252,
+      "9": 285
+    },
+    "censored_share(last_week>=week_max-1)": 0.2728,
+    "cohort_matrix": {
+      "1": [
+        1.0,
+        0.3766,
+        0.3451,
+        0.2904,
+        0.2513,
+        0.2273,
+        0.1885,
+        0.1786,
+        0.1657
+      ],
+      "2": [
+        1.0,
+        0.3306,
+        0.1935,
+        0.1553,
+        0.1244,
+        0.0945,
+        0.083,
+        0.0742,
+        0.0
+      ],
+      "3": [
+        1.0,
+        0.198,
+        0.1472,
+        0.1182,
+        0.0921,
+        0.0769,
+        0.0748,
+        0.0,
+        0.0
+      ],
+      "4": [
+        1.0,
+        0.2182,
+        0.1656,
+        0.1203,
+        0.0935,
+        0.0838,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "5": [
+        1.0,
+        0.2254,
+        0.1494,
+        0.1023,
+        0.0839,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "6": [
+        1.0,
+        0.1705,
+        0.1133,
+        0.0974,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "7": [
+        1.0,
+        0.2045,
+        0.1576,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "8": [
+        1.0,
+        0.2272,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "9": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "historical_participation": {
+    "seen_in_prior_seasons": 3265,
+    "first_seen_before_first_2026_kickoff": 4120,
+    "first_seen_after_first_in_scope_trade": 0,
+    "min_days_between_prior_and_first_in_scope_trade": 191.1
+  },
+  "scale_leakage_spearman": {
+    "pregame_trade_share": {
+      "log_notional": -0.175,
+      "log_trades": -0.101,
+      "n_games": 0.067
+    },
+    "sell_trade_share": {
+      "log_notional": 0.057,
+      "log_trades": 0.032,
+      "n_games": -0.209
+    },
+    "two_sided_game_share": {
+      "log_notional": 0.214,
+      "log_trades": 0.47,
+      "n_games": 0.253
+    },
+    "round_trip_game_share": {
+      "log_notional": 0.089,
+      "log_trades": 0.11,
+      "n_games": -0.195
+    },
+    "trades_per_game": {
+      "log_notional": 0.343,
+      "log_trades": 0.453,
+      "n_games": -0.059
+    },
+    "median_trade_notional": {
+      "log_notional": 0.863,
+      "log_trades": 0.03,
+      "n_games": -0.002
+    },
+    "weeks_active": {
+      "log_notional": 0.357,
+      "log_trades": 0.533,
+      "n_games": 0.677
+    }
+  },
+  "outliers": {
+    "top10_by_notional": [
+      {
+        "wallet": "0x2c33...0563",
+        "notional_share": 0.0505,
+        "trade_share": 0.0022,
+        "n_trades": 676,
+        "n_games": 122,
+        "weeks": 9,
+        "trades_per_game": 5.5,
+        "pregame_share": 0.052,
+        "sell_share": 0.0,
+        "median_trade_usd": 2477.21
+      },
+      {
+        "wallet": "0x5169...1842",
+        "notional_share": 0.034,
+        "trade_share": 0.0,
+        "n_trades": 8,
+        "n_games": 1,
+        "weeks": 1,
+        "trades_per_game": 8.0,
+        "pregame_share": 0.875,
+        "sell_share": 0.125,
+        "median_trade_usd": 326453.38
+      },
+      {
+        "wallet": "0xf031...c80c",
+        "notional_share": 0.0319,
+        "trade_share": 0.0003,
+        "n_trades": 94,
+        "n_games": 37,
+        "weeks": 9,
+        "trades_per_game": 2.5,
+        "pregame_share": 0.543,
+        "sell_share": 0.0,
+        "median_trade_usd": 33509.14
+      },
+      {
+        "wallet": "0xf28e...cab2",
+        "notional_share": 0.0291,
+        "trade_share": 0.0011,
+        "n_trades": 339,
+        "n_games": 95,
+        "weeks": 9,
+        "trades_per_game": 3.6,
+        "pregame_share": 0.0,
+        "sell_share": 0.0,
+        "median_trade_usd": 8870.07
+      },
+      {
+        "wallet": "0x4bff...fc26",
+        "notional_share": 0.0283,
+        "trade_share": 0.0002,
+        "n_trades": 60,
+        "n_games": 28,
+        "weeks": 9,
+        "trades_per_game": 2.1,
+        "pregame_share": 0.5,
+        "sell_share": 0.0,
+        "median_trade_usd": 51808.77
+      },
+      {
+        "wallet": "0xfe78...0319",
+        "notional_share": 0.0281,
+        "trade_share": 0.0012,
+        "n_trades": 367,
+        "n_games": 113,
+        "weeks": 9,
+        "trades_per_game": 3.2,
+        "pregame_share": 0.259,
+        "sell_share": 0.0,
+        "median_trade_usd": 4801.95
+      },
+      {
+        "wallet": "0x6754...e3bc",
+        "notional_share": 0.0278,
+        "trade_share": 0.0006,
+        "n_trades": 171,
+        "n_games": 61,
+        "weeks": 9,
+        "trades_per_game": 2.8,
+        "pregame_share": 0.749,
+        "sell_share": 0.053,
+        "median_trade_usd": 7776.3
+      },
+      {
+        "wallet": "0x1f3a...895d",
+        "notional_share": 0.0223,
+        "trade_share": 0.0047,
+        "n_trades": 1449,
+        "n_games": 55,
+        "weeks": 5,
+        "trades_per_game": 26.3,
+        "pregame_share": 0.027,
+        "sell_share": 0.0,
+        "median_trade_usd": 1278.69
+      },
+      {
+        "wallet": "0x9f2f...2ca8",
+        "notional_share": 0.0197,
+        "trade_share": 0.0004,
+        "n_trades": 128,
+        "n_games": 53,
+        "weeks": 9,
+        "trades_per_game": 2.4,
+        "pregame_share": 0.32,
+        "sell_share": 0.312,
+        "median_trade_usd": 13082.72
+      },
+      {
+        "wallet": "0x224a...a3d5",
+        "notional_share": 0.0196,
+        "trade_share": 0.0041,
+        "n_trades": 1242,
+        "n_games": 43,
+        "weeks": 4,
+        "trades_per_game": 28.9,
+        "pregame_share": 0.067,
+        "sell_share": 0.0,
+        "median_trade_usd": 1107.58
+      }
+    ],
+    "top10_by_trades": [
+      {
+        "wallet": "0x84cf...2f63",
+        "n_trades": 16541,
+        "trade_share": 0.054,
+        "n_games": 92,
+        "trades_per_game": 179.8,
+        "median_trade_usd": 14.74,
+        "sell_share": 0.0
+      },
+      {
+        "wallet": "0xdc41...dd7e",
+        "n_trades": 6851,
+        "trade_share": 0.0224,
+        "n_games": 121,
+        "trades_per_game": 56.6,
+        "median_trade_usd": 18.17,
+        "sell_share": 0.0
+      },
+      {
+        "wallet": "0x92aa...0341",
+        "n_trades": 6802,
+        "trade_share": 0.0222,
+        "n_games": 63,
+        "trades_per_game": 108.0,
+        "median_trade_usd": 2.0,
+        "sell_share": 0.0
+      },
+      {
+        "wallet": "0x0f76...dcc9",
+        "n_trades": 6775,
+        "trade_share": 0.0221,
+        "n_games": 135,
+        "trades_per_game": 50.2,
+        "median_trade_usd": 40.5,
+        "sell_share": 0.001
+      },
+      {
+        "wallet": "0x3089...35e4",
+        "n_trades": 5377,
+        "trade_share": 0.0176,
+        "n_games": 133,
+        "trades_per_game": 40.4,
+        "median_trade_usd": 26.4,
+        "sell_share": 0.0
+      },
+      {
+        "wallet": "0xd9e0...05f2",
+        "n_trades": 3623,
+        "trade_share": 0.0118,
+        "n_games": 136,
+        "trades_per_game": 26.6,
+        "median_trade_usd": 56.28,
+        "sell_share": 0.0
+      },
+      {
+        "wallet": "0x09a7...ba39",
+        "n_trades": 3576,
+        "trade_share": 0.0117,
+        "n_games": 130,
+        "trades_per_game": 27.5,
+        "median_trade_usd": 5.8,
+        "sell_share": 0.0
+      },
+      {
+        "wallet": "0xa38a...821d",
+        "n_trades": 3513,
+        "trade_share": 0.0115,
+        "n_games": 130,
+        "trades_per_game": 27.0,
+        "median_trade_usd": 64.15,
+        "sell_share": 0.0
+      },
+      {
+        "wallet": "0x5b63...11a4",
+        "n_trades": 2949,
+        "trade_share": 0.0096,
+        "n_games": 135,
+        "trades_per_game": 21.8,
+        "median_trade_usd": 22.85,
+        "sell_share": 0.199
+      },
+      {
+        "wallet": "0x84ad...bfb7",
+        "n_trades": 2664,
+        "trade_share": 0.0087,
+        "n_games": 132,
+        "trades_per_game": 20.2,
+        "median_trade_usd": 96.12,
+        "sell_share": 0.0
+      }
+    ],
+    "log10_notional_above_Q3+3IQR": 1,
+    "log10_trades_above_Q3+3IQR": 11,
+    "wallets_with_100+_trades_per_game": 7
+  }
+}
