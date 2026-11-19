@@ -1,34 +1,46 @@
 # Participation similarity (Phase C)
 
-Per-wallet participation similarity for 2026 REG, `pre` and `all` windows, from gold. Design, definitions, null models, and validation plan: `docs/analytics/similarity.md` (decision D-028). Participation similarity is not coordination, shared intent, or the same actor. No wallet pair is stored anywhere; nothing is written to MySQL, Neo4j, or `wallet_features.parquet`.
+Per-wallet participation similarity for 2026 REG, `pre` and `all` windows, from gold, with randomized null models, Cypher queries, and a SQL vs Cypher benchmark. Design, results, and limitations: `docs/analytics/similarity.md` (decisions D-028 and D-029). Participation similarity is not coordination, shared intent, or the same actor. No wallet pair is stored; nothing is written to MySQL, Neo4j, or `wallet_features.parquet`. Similarity columns are set `G`: never behavioural clustering inputs.
 
-Status: **C1 built** (incidence extraction and mathematical foundation). Similarity outputs (C2), null models (C3), Cypher (C4), and the benchmark (C5) are not built.
+Status: C0 to C6 implemented; D-029 (R = 400, Bonferroni mixing rule) approved and adopted as defaults. Local runs validated and robust across seeds. Gold run, Neo4j cross-check, and benchmark pending.
 
-## Run (C1)
+## Run
 
 From the repository root, with `.venv` active and `requirements-analysis.txt` installed:
 
 ```bash
-python -m pipeline.similarity.reconcile --source gold     # authoritative; needs a committed tree
-python -m pipeline.similarity.reconcile --source gold --allow-dirty   # recorded in the report
-python -m pipeline.similarity.reconcile --source local    # development: local bronze + graph extract
+python -m pipeline.similarity.reconcile --source gold                                   # C1: incidence vs gold (VC3)
+python -m pipeline.similarity.extract --source gold --no-cache                          # C2 + C3 dataset
+python -m pipeline.similarity.compare <run_a> <run_b>                                   # identity or seed robustness
+python -m pipeline.similarity.crosscheck                                                # C4: Neo4j vs Python (VC4)
+python -m pipeline.similarity.benchmark                                                 # C5: SQL vs Cypher (VC5)
 ```
 
-Output: `data/local/similarity/incidence_check_<timestamp>_<id>.json` (gitignored), written last. `status` is `validated` only if every check passes and none is skipped; `incomplete` if a reference (graph extract, Phase B run, profile) is missing; otherwise `failed` (exit code 1).
+Use `--source local` for development without RDS. `extract` options: `--workers` (default 4), `--no-cache`, `--seed` and `--pilot-only` (robustness runs), `--skip-pilot` (development only; the run cannot validate), `--upload-s3` (validated runs only). Gold runs need a committed tree or `--allow-dirty` (recorded).
+
+Outputs (gitignored, `data/local/similarity/`): `incidence_check_*.json`; `trader_similarity_<run_id>/` with `wallet_similarity.parquet` (20,740 x 37), `similarity_summary.json`, `registry.json`, `manifest.json`; `crosscheck_*.json`; `benchmark_*.json` and `.md`; `pilot_*.json`; `compare_*.json`; `cache/` (per-draw null results, safe to delete).
+
+Load in a notebook (validated runs only):
+
+```python
+from pipeline.similarity.dataset import load_similarity
+ds = load_similarity()          # ds.df, ds.summary, ds.manifest, ds.registry
+```
 
 ## Layout
 
 | File | Role |
 |---|---|
-| `sql/analytics/similarity/q10_wallet_market.sql` | Wallet x market incidence (`trades`, `pre_trades`), appended to the Phase B Q0 scope CTE |
-| `params.py` | Approved parameters (D-028): `min_degree 3`, `min_shared 3`, `k 5`, `tau 0.5`, `R 200`, mixing 10, seed |
-| `sources.py` | Q10 + Phase B Q9 reference totals on gold (READ ONLY snapshot) or local DuckDB |
-| `incidence.py` | Incidence per window, cohort, sparse matrix, market sizes, content hash |
-| `metrics.py` | Per-wallet Jaccard summaries in row blocks; pair counts; brute-force reference (exact fractions) |
-| `empirical.py` | Mid-rank percentile, upper-tail p-value, Monte Carlo SE, multiple-testing resolution (used from C3) |
-| `reconcile.py` | C1 CLI: VC3 checks and report |
-| `provenance.py` | Commit, dirty-tree flag (read-only `git --no-optional-locks status`), peak memory |
+| `params.py` | Approved parameters (D-028, D-029), null settings, robustness seeds |
+| `sources.py`, `incidence.py`, `reconcile.py`, `provenance.py` | C1: incidence from gold or local, VC3 report, commit and dirty-tree flag, peak memory |
+| `metrics.py`, `empirical.py` | Jaccard summaries in row blocks, brute-force reference; percentile, p-value, MC SE, population tests |
+| `nulls.py`, `simulate.py`, `convergence.py` | N0, N1, N2 curveball nulls; draw runner with cache and workers; mixing and MC tolerance checks |
+| `extract.py`, `registry.py`, `validate.py`, `dataset.py`, `s3.py` | C2 + C3 dataset build, registry, VC10, loader, S3 publish |
+| `compare.py` | Run comparison: identity, seed robustness (R1 to R8), pilot multipliers |
+| `queries.py`, `crosscheck.py`, `benchmark.py` | C4 and C5: query loading and comparison, Neo4j cross-check, SQL vs Cypher benchmark |
+| `graph/cypher/` | C1, C1v, C2, C2s, C3 |
+| `sql/analytics/similarity/` | Q10 incidence; S0 to S4 SQL equivalents |
 
 ## Tests
 
-`python -m pytest tests/test_similarity_units.py tests/test_similarity_pipeline.py`. The full-data regression test needs local bronze, a validated graph extract, and a validated local Phase B run; it skips otherwise.
+`python -m pytest tests/test_similarity_units.py tests/test_similarity_pipeline.py tests/test_similarity_nulls.py tests/test_similarity_queries.py` (74 tests). The full-data regression test needs local bronze, a validated graph extract, and a validated local Phase B run; it skips otherwise. Cypher cannot run in tests (no Neo4j); query files are checked statically and validated live by `crosscheck`.

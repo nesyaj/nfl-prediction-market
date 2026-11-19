@@ -62,6 +62,21 @@ def p_value_mc_se(p, draws):
     return math.sqrt(p * (1 - p) / draws)
 
 
+def population_test(observed, null_values):
+    """Population-level comparison of one statistic with its null distribution (similarity.md 4.3)."""
+    v = np.asarray(null_values, dtype=float)
+    R = len(v)
+    mean = float(v.mean())
+    sd = float(v.std(ddof=1)) if R > 1 else 0.0
+    p = (1 + int((v >= observed).sum())) / (R + 1)
+    return {"observed": float(observed), "null_mean": mean, "null_sd": sd,
+            "null_q025": float(np.percentile(v, 2.5)), "null_q975": float(np.percentile(v, 97.5)),
+            "ratio": float(observed / mean) if mean > 0 else None,
+            "standardized_difference": float((observed - mean) / sd) if sd > 0 else None,
+            "p_upper": p, "p_mc_se": p_value_mc_se(p, R), "p_min_attainable": min_attainable_p(R),
+            "draws": R}
+
+
 def draws_needed_for_bh(n_tests, q=0.05):
     """Smallest R for which the minimum attainable p (1 / (R + 1)) can pass the strictest
     Benjamini-Hochberg threshold q / n_tests."""

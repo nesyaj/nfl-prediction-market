@@ -45,7 +45,8 @@ def provenance(repo):
             "git_dirty_paths": paths}
 
 
-def peak_memory_mb():
-    """Peak resident memory of this process (ru_maxrss is KB on Linux, bytes on macOS)."""
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+def peak_memory_mb(children=False):
+    """Peak resident memory of this process, or of the largest finished child process (worker)
+    when children=True. ru_maxrss is KB on Linux, bytes on macOS."""
+    peak = resource.getrusage(resource.RUSAGE_CHILDREN if children else resource.RUSAGE_SELF).ru_maxrss
     return round(peak / (1024 * 1024) if sys.platform == "darwin" else peak / 1024, 1)
