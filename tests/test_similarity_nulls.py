@@ -307,3 +307,15 @@ def test_compare_identity_and_robustness_modes(tmp_path, monkeypatch):
     out = {c["criterion"]: c for c in compare.robustness(a, b)}
     assert out["R1"]["passed"]                                  # observed columns do not depend on the seed
     assert {"R2", "R3", "R4", "R5", "R6", "R7", "R8"} <= {c["criterion"] for c in compare.robustness(a, b)}
+
+
+def test_bonferroni_z_is_fixed_precision_and_platform_independent():
+    """Regression for the Gold vs local summary mismatch (similarity.md 14.1): inv_cdf's last bit differs
+    across platforms (2.7343687865331763 on macOS / Python 3.13, 2.734368786533176 on Linux / Python 3.10).
+    The multiplier is rounded to 6 decimals, so every platform stores the same value."""
+    assert convergence.z_multiplier("bonferroni", 8) == 2.734369
+    for n in (1, 3, 5, 8, 9, 12):
+        z = convergence.z_multiplier("bonferroni", n)
+        assert z == round(z, convergence.Z_DECIMALS) and len(repr(z).split(".")[1]) <= convergence.Z_DECIMALS
+    # both platform values observed on 2026-11-19 round to the same stored multiplier
+    assert round(2.7343687865331763, 6) == round(2.734368786533176, 6) == 2.734369

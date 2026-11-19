@@ -1,4 +1,7 @@
 -- S3 pair detail: SQL equivalent of Cypher C2 (two wallets in each shared market in the window).
+-- String sort keys use CAST(... AS BINARY): byte (code point) order, the same as Neo4j and Python.
+-- The gold columns use a case- and accent-insensitive collation that sorts '_' before letters, so
+-- '2026_03_LA_DEN' would sort before '2026_03_LAC_BUF' in MySQL but after it in Neo4j.
 -- Appended to S0 only (no pairs CTE). Shares are taker BUY / SELL shares per token in the window.
 , a AS (
     SELECT wallet_key FROM gold.dim_wallet WHERE proxy_wallet = %(wallet)s
@@ -51,4 +54,4 @@ JOIN gold.dim_team awt  ON awt.team_key = g.away_team_key
 JOIN msize ms           ON ms.game_key = s.game_key
 JOIN flows fa           ON fa.game_key = s.game_key AND fa.wallet_key = (SELECT wallet_key FROM a)
 JOIN flows fb           ON fb.game_key = s.game_key AND fb.wallet_key = (SELECT wallet_key FROM b)
-ORDER BY g.week, g.game_id
+ORDER BY g.week, CAST(g.game_id AS BINARY)

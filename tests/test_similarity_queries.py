@@ -245,3 +245,46 @@ def test_compare_and_normalize():
     assert queries.compare("pair_detail", a, [{"x": 1.5000001, "flag": 1}])[0]
     assert not queries.compare("neighbours", [{"x": 1.0}], [{"x": 1.1}])[0]
     assert not queries.compare("neighbours", [{"x": 1}], [])[0]
+
+
+def test_string_sort_keys_are_byte_ordered_like_neo4j():
+    """Regression for the benchmark mismatches of 2026-11-19: MySQL's default collation sorts '_' before
+    letters, Neo4j and Python sort by code point. Every string ORDER BY key must be CAST(... AS BINARY)."""
+    for name in queries.QUERIES:
+        for window in ("pre", "all"):
+            text = "\n".join(line.split("--")[0] for line in queries.sql(name, window).splitlines())
+            for clause in re.findall(r"ORDER BY ([^\n]+)", text):
+                for key in ("game_id", "proxy_wallet"):
+                    if key in clause:
+                        assert f"CAST(g.{key} AS BINARY)" in clause or f"CAST(w.{key} AS BINARY)" in clause, clause
+
+
+def test_game_ids_with_underscore_vs_letter_sort_by_code_point():
+    """Game ids like 2026_03_LA_DEN and 2026_03_LAC_BUF in the same week must come back in code-point order
+    (LAC before LA_), the order Neo4j uses."""
+    tables = synthetic_gold(seed=5, n_wallets=40, weeks=1, games_per_week=4)
+    ids = {"G00": "2026_01_LA_DEN", "G01": "2026_01_LAC_BUF", "G02": "2026_01_ATL_NO", "G03": "2026_01_LV_KC"}
+    tables["dim_game"]["game_id"] = tables["dim_game"]["game_id"].map(ids)
+    # two wallets that trade every game, so both detail and neighbour queries return all four markets
+    extra = []
+    tk = int(tables["fact_trade"].trade_key.max()) + 1
+    for w in (1, 2):
+        for g in range(4):
+            row = tables["fact_trade"].iloc[0].to_dict()
+            row.update(trade_key=tk, wallet_key=w, game_key=g + 1, outcome_key=2 * g + 1)
+            extra.append(row)
+            tk += 1
+    extra = pd.DataFrame(extra).astype(tables["fact_trade"].dtypes.to_dict())
+    tables["fact_trade"] = pd.concat([tables["fact_trade"], extra], ignore_index=True)
+    tables["agg_wallet_game"] = tables["fact_trade"].groupby(["wallet_key", "game_key"]).size().rename("trades").reset_index()
+    con = feature_sources.load_duckdb(tables)
+    try:
+        w1, w2 = tables["dim_wallet"].proxy_wallet.iloc[0], tables["dim_wallet"].proxy_wallet.iloc[1]
+        p = queries.parameters("all", w1, SCOPE, SIM, other=w2)
+        detail = [r["game_id"] for r in con.execute(queries.sql_duckdb("pair_detail", "all", p)).df().to_dict("records")]
+        assert detail == sorted(ids.values()) and detail.index("2026_01_LAC_BUF") < detail.index("2026_01_LA_DEN")
+        mk = con.execute(queries.sql_duckdb("neighbour_markets", "all", p)).df()
+        for _, grp in mk.groupby("neighbours", sort=False):
+            assert list(grp.game_id) == sorted(grp.game_id)
+    finally:
+        con.close()

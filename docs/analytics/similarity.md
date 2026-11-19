@@ -1,6 +1,6 @@
 # Trader participation similarity (Phase C)
 
-Status (2026-11-19): **C0 and C1 approved and Gold-validated. C2 to C6 implemented. Amendments A1 and A2 approved (D-029) and adopted as defaults; the original D-028 failure is preserved in 4.4. Local runs validated (123 of 123) and robust across independent seeds (4.5, 26 of 26 criteria). Pending before Phase C closes: the Gold similarity run, the Neo4j cross-check, and the SQL vs Cypher benchmark (section 15).**
+Status (2026-11-20): **C0 to C6 implemented. D-029 adopted. Gold similarity run validated (123 of 123) and Neo4j cross-check validated (302 of 302). Two issues found in independent validation are fixed in code: a platform floating-point difference in the Bonferroni multiplier (14.1) and a collation sort-order difference in two benchmark SQL queries (6.1). Pending before Phase C closes: Gold rerun plus exact identity check, and the full benchmark (section 15).**
 
 Research objective: measure how similar wallets' market participation is, and how much of that similarity exceeds what wallet activity levels, market popularity, and timing would produce by chance.
 
@@ -204,7 +204,7 @@ Parameters: `$wallet`, `$other`, `$window` (`'pre'` or `'all'`), `$min_degree`, 
 | `graph/cypher/c2s_pair_summary.cypher` | Pair overlap summary: both degrees, shared, markets only one wallet traded, Jaccard |
 | `graph/cypher/c3_neighbour_markets.cypher` | Markets traded by C1's neighbours, with neighbour counts and whether `$wallet` traded them |
 
-C1v (implemented in `graph/cypher/c1v_wallet_summary.cypher`; live validation pending, section 15):
+C1v (`graph/cypher/c1v_wallet_summary.cypher`; validated live 2026-11-19, 302 of 302 checks):
 
 ```cypher
 MATCH (me:Trader {proxy_wallet: $wallet})-[a:TRADED]->(m:Market)
@@ -235,6 +235,21 @@ RETURN d_me AS degree, js[0] AS max_jaccard,
 
 Benchmark (C5): `all` window like-for-like (SQL on `gold.agg_wallet_game` vs Cypher on `TRADED`, same grain). `pre` window reported separately as a different storage grain (SQL must aggregate `fact_trade`); **no Gold schema change** (D-028). Identical result sets are checked before timing. 3 warm-ups, 30 timed runs per query and wallet, alternating engines; median and p95 client time plus `EXPLAIN ANALYZE` and `PROFILE`; instance classes, regions, and client location recorded.
 
+### 6.1 Benchmark smoke-test mismatches (found 2026-11-19, fixed)
+
+The smoke test (`--runs 3 --per-stratum 1`, `benchmark_20261119T211215Z_15df48`) failed 4 of 32 equivalence checks. All 4 are the same root cause:
+
+| Query | Window | Wallet (degree) | First difference (SQL vs Cypher) |
+|---|---|---|---|
+| pair_detail | pre | `0x5b6331…` (131) | row 22: `2026_03_LA_DEN` vs `2026_03_LAC_BUF` |
+| neighbour_markets | pre | `0x5b6331…` (131) | row 26: `2026_04_LA_PHI` vs `2026_04_LAC_SEA` |
+| pair_detail | all | `0xd9e0aa…` (136) | row 38: `2026_03_LA_DEN` vs `2026_03_LAC_BUF` |
+| neighbour_markets | all | `0xd9e0aa…` (136) | row 52: `2026_04_LA_PHI` vs `2026_04_LAC_SEA` |
+
+Root cause: both queries order rows by `week, game_id`. Gold's `game_id` uses MySQL's default case- and accent-insensitive collation, which sorts `_` before letters (`LA_DEN` < `LAC_BUF`). Neo4j and Python sort by code point, where `_` (0x5F) follows `C` (0x43) (`LAC_BUF` < `LA_DEN`). The mismatch appears only for the maximum-degree wallets, the only ones whose results contain both an LA and an LAC game in the same week. The other 28 checks, including both windows of `wallet_summary` and `neighbours`, matched. The local DuckDB tests did not catch it because DuckDB compares strings by bytes.
+
+Fix: every string sort key in the SQL equivalents uses `CAST(... AS BINARY)` (byte order, identical to Neo4j). This covers `game_id` in S3 and S4, and `proxy_wallet` in S2 and S4 for safety (hex addresses sort the same under both collations, but the cast removes the dependency). The equivalence requirement is unchanged: rows must match in order. Regression tests: `test_string_sort_keys_are_byte_ordered_like_neo4j` (static check of every ORDER BY) and `test_game_ids_with_underscore_vs_letter_sort_by_code_point`. The smoke test's timings are not used as evidence.
+
 ---
 
 ## 7. Validation plan
@@ -244,8 +259,8 @@ Benchmark (C5): `all` window like-for-like (SQL on `gold.agg_wallet_game` vs Cyp
 | VC1 | Hand-built fixtures with hand-computed metrics, including window filtering | C1 (done) |
 | VC2 | Independent brute-force reference (exact fractions) on random data; equality across block sizes | C1 (done) |
 | VC3 | Gold reconciliation of incidence, degrees, cohorts, and pair counts | C1 (Gold: 27/27, `incidence_check_20261118T194917Z_d84082`) |
-| VC4 | Python vs Cypher (C1v) on 30 wallets, both windows | C4 (implemented; live run pending) |
-| VC5 | SQL vs Cypher identical result sets | C5 (SQL semantics verified against Python in DuckDB; live run pending) |
+| VC4 | Python vs Cypher (C1v) on 30 wallets, both windows | C4 (**passed** 302 of 302 on Gold, `similarity_crosscheck_20261119T210838Z_79fc7f`) |
+| VC5 | SQL vs Cypher identical result sets | C5 (smoke test failed 4 of 32 on sort order, 6.1; fixed; rerun pending) |
 | VC6 | Null margins exact; planted-structure and null-generated fixtures | C3 (done: every draw checked; fixtures pass) |
 | VC7 | Mixing and Monte Carlo tolerances (4.2) | C3 (failed under the D-028 criteria; passes under D-029, 4.4; robust across seeds, 4.5) |
 | VC8 | Same seed gives the same content hash | Done locally: incidence, dataset, and summary hashes identical on rerun |
@@ -475,16 +490,24 @@ The per-wallet-versus-bulk comparison (Python bulk time vs median per-wallet que
 | Randomness | Per-draw seeds from SHA-256 of (seed, window, null, multiplier, draw); `random.random()` only; pools sorted before shuffling. Results do not depend on worker count, cache, or block size (tested) |
 | Outputs | Order-independent content hash of the parquet; file SHA-256s; manifest written last |
 | Repeat check (local) | Rerun gave identical parquet content hash and identical summary file hash; independent seeds pass R1 to R8 (4.5) |
-| Expected Gold result | Parquet content hash `f49a2f09fe1d9193dba036f29fb09e37444fb6354d1261b8d04f1b30505a6acd` and an `identity` PASS against the local run `..._201507Z_2d54bd` (pending) |
+| Gold vs local | Gold run `trader_similarity_20261119T204740Z_d60854` (2026-11-19, commit `aea1783`): validated 123 of 123; I1 incidence and I2 parquet content hash identical to local; I3 summary identity **failed** on a platform floating-point difference (14.1), now fixed. Rerun against the new local reference `trader_similarity_20261119T222818Z_0e246e` pending |
 
 Commands:
 
 ```bash
 python -m pipeline.similarity.extract --source gold --no-cache     # validated if all 123 checks pass
-python -m pipeline.similarity.compare <gold_run_id> trader_similarity_20261119T201507Z_2d54bd   # identity vs local
+python -m pipeline.similarity.compare <gold_run_id> trader_similarity_20261119T222818Z_0e246e   # identity vs local
 python -m pipeline.similarity.crosscheck        # Neo4j vs Python (VC4)
 python -m pipeline.similarity.benchmark         # SQL vs Cypher (VC5) and engine-split evidence
 ```
+
+### 14.1 Platform-dependent floating point in the Bonferroni multiplier (found 2026-11-19, fixed)
+
+The first Gold vs local identity check passed I1 (incidence) and I2 (parquet content hash) but failed I3 (summary file identity). A field-by-field comparison of the two summaries found exactly 122 differing values, all in `convergence`: 108 `z` fields (`2.7343687865331763` on Gold vs `2.734368786533176` locally, 1 ULP) and 14 `tolerance` fields (`z x combined SE`, 1 to 2 ULP; tolerances at their fixed floor do not use `z` and matched). Every other value (observed metrics, null statistics, population tests, ladder, MC values, calibration, sensitivity, redundancy) and every pass/fail flag were identical; the smallest pass margin was 0.00089.
+
+Root cause: `statistics.NormalDist().inv_cdf` depends on the platform math library, and its last bit differs between macOS arm64 / Python 3.13 (Gold run) and Linux / Python 3.10 (sandbox). A 40-digit reference puts all computations within about 6e-15 of the true value, so neither machine is wrong. The reproducibility design covered random draws and integer Jaccard but not this one library-dependent constant.
+
+Fix (approved 2026-11-19): `convergence.z_multiplier` rounds the Bonferroni z to 6 decimals (`2.734369` for 8 statistics). The rounded value is identical on every platform; the tolerance change is below 1e-6 and no pass/fail flag or chosen multiplier changed (local rerun `..._222818Z_0e246e`: 123 of 123, same parquet hash, 108 `z` and 18 `tolerance` fields changed, all flags identical). I3 remains an exact identity check. Regression test: `test_bonferroni_z_is_fixed_precision_and_platform_independent`. Library version 0.2.1.
 
 ## 15. Pending validation
 
@@ -492,7 +515,7 @@ python -m pipeline.similarity.benchmark         # SQL vs Cypher (VC5) and engine
 |---|---|---|
 | Approval of A1 and A2 (D-029) | **Approved 2026-11-19**; adopted as defaults | Done |
 | Convergence robustness across independent seeds (4.5) | **Passed locally**: 26 of 26 (full run, seed 20261119); pilot-only seed 20261120 chose the same multipliers | Done (local) |
-| Gold similarity run (C2 + C3), content hash vs local | Pending | Jaysen (RDS) |
-| Neo4j cross-check, 30 wallets per window, all seven metrics (VC4) | Pending; Cypher has not been executed anywhere yet | Jaysen (AuraDB) |
-| SQL vs Cypher equivalence and timings (VC5) | Pending; SQL semantics verified against Python in DuckDB only | Jaysen (RDS + AuraDB) |
-| Python 3.13 / pandas 3 run of the new modules | Pending (sandbox is Python 3.10 / pandas 2.3) | Jaysen |
+| Gold similarity run (C2 + C3) | **Passed** 123 of 123 (`..._204740Z_d60854`, 746 s, 835.7 MB); I1 and I2 identical to local; I3 failed on the z precision issue (14.1, fixed) | Rerun Gold with the fix, then identity vs `..._222818Z_0e246e`: pending |
+| Neo4j cross-check, 30 wallets per window, all seven metrics (VC4) | **Passed** 302 of 302, status validated (`similarity_crosscheck_20261119T210838Z_79fc7f`, against Gold run `d60854`) | Done |
+| SQL vs Cypher equivalence and timings (VC5) | Smoke test `benchmark_20261119T211215Z_15df48` **failed** 4 equivalence checks: a sort-order difference (section 6.1), now fixed; its timings are not used as evidence. Rerun pending | Jaysen (RDS + AuraDB) |
+| Python 3.13 / pandas 3 run of the new modules | **Passed**: 166 of 166 tests and all Gold runs on Jaysen's environment | Done |

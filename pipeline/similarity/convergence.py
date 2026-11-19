@@ -32,6 +32,7 @@ def _mean_se(v):
 
 
 MIXING_RULES = ("two_se", "bonferroni")
+Z_DECIMALS = 6
 
 
 def z_multiplier(rule, n_se_stats):
@@ -40,7 +41,10 @@ def z_multiplier(rule, n_se_stats):
     if rule == "two_se":
         return 2.0
     if rule == "bonferroni":
-        return NormalDist().inv_cdf(1 - 0.05 / (2 * max(n_se_stats, 1)))
+        # Rounded to 6 decimals: inv_cdf depends on the platform math library, and its last bit differed
+        # between macOS / Python 3.13 and Linux / Python 3.10 (similarity.md 14.1). The rounded value is
+        # identical everywhere; the change (< 1e-6) is far below any observed pass margin.
+        return round(NormalDist().inv_cdf(1 - 0.05 / (2 * max(n_se_stats, 1))), Z_DECIMALS)
     raise ValueError(f"rule must be one of {MIXING_RULES}")
 
 

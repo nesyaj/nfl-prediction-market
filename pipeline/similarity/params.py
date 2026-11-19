@@ -6,7 +6,7 @@ overrides on the command line for sensitivity runs.
 
 from pipeline.features.params import SCOPE  # same scope as Phase B
 
-SIMILARITY_LIBRARY_VERSION = "0.2.0"   # bump when a definition or parameter default changes
+SIMILARITY_LIBRARY_VERSION = "0.2.1"   # bump when a definition or parameter default changes
 
 WINDOWS = ("pre", "all")
 
