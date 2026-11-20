@@ -2,7 +2,7 @@
 
 Analysis code for the research question: can we identify distinct types of prediction market traders from observed trading behavior alone? Design and feature catalog: `docs/analytics/trader_features.md`. Phase A results: `docs/analytics/profile_2026_reg.md`.
 
-Status (2026-11-18): Phase A approved and confirmed against Gold. Phase B (feature library, `pipeline/features/`) approved. No clustering.
+Status (2026-11-20): Phase A approved and confirmed against Gold. Phase B (feature library, `pipeline/features/`) approved. Package 2 (Phase D validation, `00_eda`, `01_pca`) approved and validated on Gold; notebooks to be executed and interpreted at the research review. No clustering.
 
 ## Environment
 
@@ -42,6 +42,29 @@ X_a, X_b = ds.inputs("A"), ds.inputs("B")      # the two clustering experiments'
 ```
 
 `00_feature_dataset_quickstart.ipynb` walks through the registry, experiment inputs, NULL shares, and descriptive columns. One notebook per research method follows the plan in `docs/analytics/trader_features.md` section 7.
+
+## Package 2 notebooks: 00_eda and 01_pca
+
+| Notebook | Purpose | Writes |
+|---|---|---|
+| `00_eda.ipynb` | NULL rates and patterns, distributions and transforms, Spearman structure, V6 redundancy, V10 scale leakage, V5 stability and drift, preprocessing check | `data/local/analysis/00_eda/<feature_run_id>/` |
+| `01_pca.ipynb` | PCA for experiments A and B: scree, loadings, scale check on components, score plots, sensitivity-cohort comparison | `data/local/analysis/01_pca/<feature_run_id>/` |
+
+Both read every setting from `config/trader_analysis.yaml` (feature run IDs, thresholds, seed, proposed input lists, preprocessing). The input lists are **approved and Gold-validated** (`docs/analytics/feature_validation.md` section 8); edit the config, not the notebooks, to change them. Inputs come only through the validated loader; no database access. Each notebook writes a manifest last (input run and hash, full config, seed, library versions, file hashes). The notebooks are committed without outputs.
+
+**Run locally:**
+
+1. Activate the environment and check dependencies (no new packages beyond `requirements-analysis.txt`):
+   ```bash
+   source .venv/bin/activate
+   python -m pip install -r requirements-analysis.txt
+   ```
+2. Make sure the Gold run `trader_features_20261118T064513Z_7f2ab8` is in `data/local/features/` (it is, from Phase B).
+3. The config pins the four validated Gold split runs used by V5 (they are in `data/local/features/`). If they are missing on another machine, `00_eda` stops with a loader error; rebuild them with the commands in `docs/analytics/feature_validation.md` section 10, or set the split entries to `auto`.
+4. Open `00_eda.ipynb` in VS Code (kernel: the project `.venv`; `ipykernel` is in `requirements-analysis.txt`), then **Run All**. Then `01_pca.ipynb`. Each takes well under a minute.
+5. To run on other feature runs (for example the sensitivity cohort or a rerun), copy the config, edit it, and start Jupyter with `TRADER_ANALYSIS_CONFIG=/path/to/copy.yaml`.
+
+Before committing, clear outputs (VS Code: "Clear All Outputs"; with Jupyter installed: `jupyter nbconvert --clear-output --inplace notebooks/trader_intelligence/00_eda.ipynb notebooks/trader_intelligence/01_pca.ipynb`). `tests/test_package2.py` fails on notebooks with outputs.
 
 ## Phase A scripts
 

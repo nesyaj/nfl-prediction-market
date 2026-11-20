@@ -1,6 +1,6 @@
 # Trader intelligence: feature catalog and research plan
 
-Status (2026-11-18): **v2.1. Phase A and Phase B approved.** Phase A confirmed against Gold (585 of 585 values); Phase B gold run validated (67 of 67) and matches the local build except one documented descriptive column (`pipeline/features/README.md`). No clustering. Similarity and community analysis are independent workstreams, not part of the Phase B dataset. Phase C (participation similarity) design approved 2026-11-18 (D-028); its authoritative definitions are in `docs/analytics/similarity.md`, which supersedes section 4.2 where they differ.
+Status (2026-11-18): **v2.1. Phase A and Phase B approved.** Phase A confirmed against Gold (585 of 585 values); Phase B gold run validated (67 of 67) and matches the local build except one documented descriptive column (`pipeline/features/README.md`). No clustering. Similarity and community analysis are independent workstreams, not part of the Phase B dataset. Phase C (participation similarity, D-028 and D-029) is complete and validated on Gold; its authoritative definitions and results are in `docs/analytics/similarity.md`, which supersedes section 4.2 where they differ.
 
 Research question: **can we identify distinct types of prediction market traders based solely on their observed trading behavior?**
 
@@ -408,9 +408,9 @@ Only after both exist: contingency tables, ARI and NMI, and per-community behavi
 |---|---|---|---|
 | **A. Profile** | Done: reconciled rebuild, distributions, cohorts, missingness, outliers, thresholds | `docs/analytics/profile_2026_reg.md`, `notebooks/trader_intelligence/phase_a_*.py` | Approved and gold-confirmed 2026-11-18 (585 of 585) |
 | **B. MySQL feature library** | Built 2026-11-18: Q0 to Q9, `extract.py`, `derive.py`, registry, validation, S3, notebook loader, tests | `wallet_features.parquet` + registry + manifest (local, then S3) | Approved 2026-11-18: gold run 67 of 67, gold vs local MATCH |
-| C. Similarity | Design approved 2026-11-18 (D-028). `pipeline/similarity/` (`_pre` and `_all`, per-wallet summaries only, N1 and N2 nulls); C1, C1v, C2, C3 Cypher; SQL vs Cypher timings (feeds Milestone 4). Milestones C0 to C6 in `similarity.md` | Separate dataset `data/local/similarity/<run_id>/`; `graph/cypher/` | VC1 to VC12 (`similarity.md` section 7). C0 and C1 approved and Gold-validated; C2 to C6 implemented, validated locally and robust across seeds; D-029 approved; Gold similarity run, Neo4j cross-check, and benchmark pending |
-| D. Validation report | V5 (with drift), V6, V10, NULL rates; final experiment sets | `docs/analytics/feature_validation.md` | Your approval of the A and B input sets |
-| E. Analysis notebooks | 00 to 08 (section 7) | Notebooks and outputs | Separate approval |
+| C. Similarity | Design approved 2026-11-18 (D-028). `pipeline/similarity/` (`_pre` and `_all`, per-wallet summaries only, N1 and N2 nulls); C1, C1v, C2, C3 Cypher; SQL vs Cypher timings (feeds Milestone 4). Milestones C0 to C6 in `similarity.md` | Separate dataset `data/local/similarity/<run_id>/`; `graph/cypher/` | VC1 to VC12 (`similarity.md` section 7). Independently validated on Gold 2026-11-20: dataset 123 of 123, Gold vs local identity 3 of 3, Neo4j cross-check 302 of 302, full SQL vs Cypher benchmark validated with 0 mismatches (`similarity.md` 16). Phase C complete |
+| D. Validation report | V5 (with drift), V6, V10, NULL rates; final experiment sets. **Done 2026-11-20 (Package 2, D-030):** `pipeline/features/phase_d.py`, `--week-step` extract option; input sets A 43 / B 34 and preprocessing approved and validated on Gold (config only; registry unchanged) | `docs/analytics/feature_validation.md`, `config/trader_analysis.yaml` | Passed 2026-11-20: approved, Gold-validated |
+| E. Analysis notebooks | 00 to 08 (section 7). **`00_eda` and `01_pca` built 2026-11-20 (Package 2)** with shared preprocessing (`pipeline/features/preprocess.py`) and PCA (`pipeline/features/pca.py`); execution and interpretation at the research review. 02 to 07 are Package 3 (not started; needs authorization); 08 later | Notebooks and outputs | Separate approval |
 
 ---
 

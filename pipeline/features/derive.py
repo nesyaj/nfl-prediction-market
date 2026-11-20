@@ -189,39 +189,42 @@ def game_token_block(wgt, markets, index):
     return f
 
 
-def retention_block(ww, markets, index, week_min, week_max):
+def retention_block(ww, markets, index, week_min, week_max, week_step=1):
+    """Retention in scope weeks. With week_step > 1 (odd or even weeks only, Phase D), "consecutive" and
+    "next week" mean the next week in the stepped scope, and counts are in scope weeks; week_step = 1
+    gives the Phase B definitions unchanged."""
     f = pd.DataFrame(index=index)
     g = ww.groupby("proxy_wallet")["week"]
     f["first_week"] = g.min()
     f["last_week"] = g.max()
     f["weeks_active"] = g.nunique()
-    f["eligible_weeks"] = week_max - f.first_week + 1
+    f["eligible_weeks"] = (week_max - f.first_week) // week_step + 1
     f["has_multi_week"] = (f.weeks_active > 1).astype("int64")
     f["active_week_ratio"] = ratio(f.weeks_active, f.eligible_weeks).where(f.eligible_weeks >= 2)
-    f["weeks_since_last"] = week_max - f.last_week
-    f["is_censored"] = (f.last_week >= week_max - 1).astype("int64")
+    f["weeks_since_last"] = (week_max - f.last_week) // week_step
+    f["is_censored"] = (f.last_week >= week_max - week_step).astype("int64")
 
     streak, ret_num, ret_den, gaps = {}, {}, {}, {}
     for wallet, ws in ww.groupby("proxy_wallet")["week"]:
         s = sorted(set(ws))
         best = run = 1
         for a, b in zip(s, s[1:]):
-            run = run + 1 if b == a + 1 else 1
+            run = run + 1 if b == a + week_step else 1
             best = max(best, run)
         streak[wallet] = best
         ss = set(s)
         ret_den[wallet] = sum(1 for t in s if t < week_max)
-        ret_num[wallet] = sum(1 for t in s if t < week_max and t + 1 in ss)
-        gaps[wallet] = float(np.mean(np.diff(s))) if len(s) >= 2 else np.nan
+        ret_num[wallet] = sum(1 for t in s if t < week_max and t + week_step in ss)
+        gaps[wallet] = float(np.mean(np.diff(s))) / week_step if len(s) >= 2 else np.nan
     f["longest_streak_weeks"] = pd.Series(streak)
     f["return_rate"] = ratio(pd.Series(ret_num), pd.Series(ret_den))
     f["mean_gap_weeks"] = pd.Series(gaps)
 
     # Activity trend: OLS slope of ln(1 + weekly notional) from first_week to week_max, zeros included
     wide = ww.pivot_table(index="proxy_wallet", columns="week", values="notional_usd", aggfunc="sum", fill_value=0.0)
-    wide = wide.reindex(columns=range(week_min, week_max + 1), fill_value=0.0)
+    wide = wide.reindex(columns=range(week_min, week_max + 1, week_step), fill_value=0.0)
     y = np.log1p(wide.to_numpy())
-    x = np.arange(week_min, week_max + 1, dtype=float)
+    x = np.arange(week_min, week_max + 1, week_step, dtype=float)
     first = f.first_week.reindex(wide.index).to_numpy()
     mask = x[None, :] >= first[:, None]
     n = mask.sum(axis=1)
@@ -258,7 +261,8 @@ def derive_features(frames, scope, burst_seconds=BURST_SECONDS, cohort=COHORT, c
         activity_block(a),
         trade_rows_block(frames["trade_rows"], index, burst_seconds),
         game_token_block(frames["wallet_game_token"], markets, index),
-        retention_block(frames["wallet_week"], markets, index, scope["week_min"], scope["week_max"]),
+        retention_block(frames["wallet_week"], markets, index, scope["week_min"], scope["week_max"],
+                        scope.get("week_step", 1)),
         close_drift_block(frames["wallet_close_drift"], index),
     ]
     f = pd.concat([p.reindex(index) for p in parts], axis=1)

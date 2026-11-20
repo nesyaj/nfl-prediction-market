@@ -26,14 +26,32 @@ QUERIES = {
 
 PARAM_RE = re.compile(r"%\((\w+)\)s")
 
+# Optional week-parity filter (Phase D, approved 2026-11-20, Q3). Added to Q0 only when week_step > 1,
+# so the default SQL text, and every Phase B and Phase C query built on Q0, is unchanged.
+# week_min = 1, week_max = 9, week_step = 2 -> weeks 1, 3, 5, 7, 9 (odd); week_min = 2 -> 2, 4, 6, 8 (even).
+WEEK_RANGE_LINE = "AND g.week BETWEEN %(week_min)s AND %(week_max)s"
+WEEK_STEP_LINE = "AND MOD(g.week - %(week_min)s, %(week_step)s) = 0"
+
 
 def read_sql(file_name):
     return (SQL_DIR / file_name).read_text()
 
 
-def compose(name):
+def scope_sql(week_step=1):
+    """Q0 text; with week_step > 1 the parity filter is added directly after the week range."""
+    sql = read_sql(SCOPE_FILE)
+    if week_step == 1:
+        return sql
+    if not isinstance(week_step, int) or week_step < 1:
+        raise ValueError(f"week_step must be a positive integer, got {week_step!r}")
+    if sql.count(WEEK_RANGE_LINE) != 1:
+        raise ValueError("Q0 week range line not found exactly once; cannot add the week_step filter")
+    return sql.replace(WEEK_RANGE_LINE, WEEK_RANGE_LINE + "\n      " + WEEK_STEP_LINE)
+
+
+def compose(name, week_step=1):
     """Q0 CTE + query body, MySQL dialect with %(name)s placeholders."""
-    return read_sql(SCOPE_FILE).rstrip() + "\n" + read_sql(QUERIES[name])
+    return scope_sql(week_step).rstrip() + "\n" + read_sql(QUERIES[name])
 
 
 def required_params(sql):
@@ -67,6 +85,6 @@ def render_duckdb(name, params):
     """Same query for DuckDB: parameters inlined (values come from params.py, not users), then transpiled."""
     import sqlglot
 
-    sql = inline_params(compose(name), params)
+    sql = inline_params(compose(name, params.get("week_step", 1)), params)
     sql = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--"))
     return sqlglot.transpile(sql, read="mysql", write="duckdb")[0]

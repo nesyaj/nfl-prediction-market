@@ -1,0 +1,173 @@
+# Trader intelligence analysis configuration: Phase D validation, 00_eda, 01_pca (Package 2).
+#
+# Read by pipeline/features/analysis_config.py, which is used by the Phase D CLI
+# (python -m pipeline.features.phase_d) and by the notebooks in notebooks/trader_intelligence/.
+# Paths are relative to the repository root. Change values here, not in notebook cells, so every
+# run records the same settings in its output manifest.
+#
+# Status (2026-11-20): APPROVED and Gold-validated (D-030). The experiment input lists, the
+# pre_sell_vwap exclusion, and the two preprocessing choices below are final for Package 2.
+# Phase D was rerun on Gold only (full run + four Gold split runs pinned below); NULL rates, V6, and
+# V10 are identical to the provisional report and V5 agrees to the displayed precision
+# (docs/analytics/feature_validation.md section 7). These are analysis settings only: the Phase B
+# feature registry is unchanged.
+
+feature_root: data/local/features
+analysis_root: data/local/analysis
+
+# Feature runs. "full" is the authoritative Gold run for the default scope (weeks 1 to 9).
+# The four split runs feed V5 (temporal stability). They are pinned to the Gold runs that validated
+# Phase D (2026-11-20, 67/67 each). "auto" (newest validated run whose scope matches the split and
+# whose source matches the full run) is still accepted for exploratory reruns.
+runs:
+  full: trader_features_20261118T064513Z_7f2ab8
+  early: trader_features_20261119T232855Z_24de7a
+  late: trader_features_20261119T232927Z_d16587
+  odd: trader_features_20261119T233012Z_875a63
+  even: trader_features_20261119T233038Z_c17074
+
+# Split scopes (catalog 5.2). Extract each with:
+#   python -m pipeline.features.extract --source gold --week-min <min> --week-max <max> [--week-step <step>]
+splits:
+  early: {week_min: 1, week_max: 5, week_step: 1}
+  late:  {week_min: 6, week_max: 9, week_step: 1}
+  odd:   {week_min: 1, week_max: 9, week_step: 2}
+  even:  {week_min: 2, week_max: 8, week_step: 2}
+
+# Approved cut-offs (catalog 5.1; retained 2026-11-20, Q4). Absolute Spearman.
+thresholds:
+  redundancy: 0.9        # V6: pairs above this are flagged; keep one per experiment
+  scale_report: 0.5      # V10: reported
+  scale_propose_move: 0.7  # V10: proposes moving the feature from AB to A (needs approval)
+
+seed: 20261120
+
+# Clustering inputs (Phase D; approved and Gold-validated 2026-11-20).
+# Only registry features in sets A or AB are allowed; D, S, and similarity (G) columns are rejected
+# by the loader. Differences from the Phase B registry lists are explained in feature_validation.md 7.
+experiments:
+  status: approved
+  # Changes from the Phase B registry lists (A 49, B 41), approved 2026-11-20 (registry sets unchanged):
+  #   V6  drop total_notional_usd     (0.98 with buy_notional_usd; it is BUY + SELL, kept separately)    A
+  #   V6  drop pregame_notional_share (0.97 with pregame_trade_share)                                    A, B
+  #   V6  drop sell_notional_share    (0.93 with sell_trade_share)                                       A, B
+  #   V6  drop team_buy_hhi, top_buy_team_share (0.92 to 0.96 with team_buy_entropy_norm)                A, B
+  #   V10 move max_game_share  to A   (0.75 with n_games)                                                B -> A only
+  #   V10 move max_trade_share to A   (0.72 with log trades)                                             B -> A only
+  #   NULL drop pre_sell_vwap         (NULL for 84% of the cohort)                                       A, B
+  # team_buy_hhi also exceeds the V10 move cut-off (0.81 with n_games); it is dropped by V6 instead.
+  # Result: B = 34 features, A = B + 9 = 43.
+  A:
+    - n_trades
+    - n_games
+    - buy_notional_usd
+    - sell_notional_usd
+    - median_trade_notional
+    - weeks_active
+    - longest_streak_weeks
+    - max_game_share
+    - max_trade_share
+    - trades_per_game
+    - game_coverage_rate
+    - has_pre
+    - has_post
+    - has_sell
+    - has_gaps
+    - has_multi_week
+    - team_sell_hhi
+    - team_buy_entropy_norm
+    - home_buy_share
+    - home_sell_share
+    - slot_entropy_norm
+    - primetime_share
+    - niche_selection_all
+    - niche_selection_pre
+    - active_week_ratio
+    - return_rate
+    - mean_gap_weeks
+    - activity_trend
+    - pregame_trade_share
+    - median_mins_before_kickoff
+    - final_hour_share
+    - early_share
+    - near_cert_buy_share
+    - near_cert_sell_share
+    - trade_size_cv
+    - sell_trade_share
+    - two_sided_game_share
+    - round_trip_game_share
+    - pre_buy_vwap
+    - longshot_buy_share
+    - favourite_buy_share
+    - median_intertrade_secs
+    - burst_share
+  B:
+    - trades_per_game
+    - game_coverage_rate
+    - has_pre
+    - has_post
+    - has_sell
+    - has_gaps
+    - has_multi_week
+    - team_sell_hhi
+    - team_buy_entropy_norm
+    - home_buy_share
+    - home_sell_share
+    - slot_entropy_norm
+    - primetime_share
+    - niche_selection_all
+    - niche_selection_pre
+    - active_week_ratio
+    - return_rate
+    - mean_gap_weeks
+    - activity_trend
+    - pregame_trade_share
+    - median_mins_before_kickoff
+    - final_hour_share
+    - early_share
+    - near_cert_buy_share
+    - near_cert_sell_share
+    - trade_size_cv
+    - sell_trade_share
+    - two_sided_game_share
+    - round_trip_game_share
+    - pre_buy_vwap
+    - longshot_buy_share
+    - favourite_buy_share
+    - median_intertrade_secs
+    - burst_share
+
+# Preprocessing (pipeline/features/preprocess.py). Order: transform, robust scale (median and quantile
+# range fitted on the cohort wallets where the feature is defined), then fill NULLs. Parameters are
+# written to each notebook's output manifest.
+preprocessing:
+  # Transform by registry unit. log1p for non-negative heavy-tailed units; shares, indices, prices,
+  # and flags are left on their own scale.
+  transform_by_unit:
+    count: log1p
+    USD: log1p
+    sec: log1p
+    min: log1p
+    days: log1p
+    weeks: none
+    share: none
+    index: none
+    prob: none
+    flag: none
+    ln-USD/week: none
+  # Per-feature overrides: none | log1p | logit. logit clips to [logit_eps, 1 - logit_eps] first.
+  transform_overrides:
+    trade_size_cv: log1p      # index unit but unbounded above and right-skewed
+  logit_eps: 0.001
+  fill: median              # median (undefined -> 0 after scaling) | zero. NULLs are structural; see 00_eda section 2
+  scaling: robust           # robust = (x - median) / (q_hi - q_lo); std if the range is 0
+  # Quantiles for the robust scale: 5 and 95 instead of the textbook 25 and 75 (IQR), because
+  # several shares are piled at 0, their IQR is tiny, and IQR scaling let one feature hold 95% of
+  # the variance. Scale fitted on defined values before the fill. Approved 2026-11-20.
+  # [25, 75] reproduces the IQR version for comparison only.
+  quantile_range: [5, 95]
+
+pca:
+  max_components_shown: 12
+  loadings_top_n: 8          # features listed per component in the loadings table
+  scatter_sample: 3000       # wallets drawn (seeded) for score scatter plots

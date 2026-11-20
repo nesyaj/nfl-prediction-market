@@ -4,6 +4,8 @@
     python -m pipeline.features.extract --source local                # local bronze rebuild (dev, tests)
     python -m pipeline.features.extract --source gold --upload-s3     # also publish a validated run to S3
     python -m pipeline.features.extract --week-min 1 --week-max 5     # scope override (for example halves)
+    python -m pipeline.features.extract --week-min 1 --week-max 9 --week-step 2   # odd weeks (Phase D V5)
+    python -m pipeline.features.extract --week-min 2 --week-max 8 --week-step 2   # even weeks
 
 Writes data/local/features/<run_id>/:
     wallet_features.parquet   one row per wallet: raw features, supports, indicators, cohort flags
@@ -150,6 +152,8 @@ def main():
     parser.add_argument("--source", choices=("gold", "local"), default="gold")
     parser.add_argument("--week-min", type=int, default=params.SCOPE["week_min"])
     parser.add_argument("--week-max", type=int, default=params.SCOPE["week_max"])
+    parser.add_argument("--week-step", type=int, default=1,
+                        help="keep every Nth week from --week-min (2 = odd or even weeks); --week-max must be on that grid")
     parser.add_argument("--burst-seconds", type=int, default=params.BURST_SECONDS)
     parser.add_argument("--upload-s3", action="store_true", help="publish to S3 after validation")
     args = parser.parse_args()
@@ -158,6 +162,10 @@ def main():
     deps.require(args.source)
 
     scope = {**params.SCOPE, "week_min": args.week_min, "week_max": args.week_max}
+    if args.week_step != 1:
+        if args.week_step < 1 or (args.week_max - args.week_min) % args.week_step:
+            parser.error("--week-step must be >= 1 and --week-max - --week-min must be a multiple of it")
+        scope["week_step"] = args.week_step   # recorded only when used, so default manifests are unchanged
     thresholds = dict(params.THRESHOLDS)
     run_id = new_run_id("trader_features")
     log = get_logger(run_id, REPO_ROOT / "data" / "local" / "logs")

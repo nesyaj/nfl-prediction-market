@@ -77,7 +77,7 @@ def run_gold(params):
         cur.execute("SELECT VERSION(), NOW(6)")
         version, read_at = cur.fetchone()
         for name in queries.QUERIES:
-            cur.execute(queries.compose(name), params)
+            cur.execute(queries.compose(name, params.get("week_step", 1)), params)
             cols = [d[0] for d in cur.description]
             frames[name] = pd.DataFrame(list(cur.fetchall()), columns=cols)
         raw.rollback()                                  # read-only: nothing to commit

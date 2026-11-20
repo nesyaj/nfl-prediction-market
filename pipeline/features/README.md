@@ -13,7 +13,23 @@ python -m pipeline.features.compare --latest               # newest local run vs
 python -m pipeline.features.extract --source gold --upload-s3   # publish a validated run (after the bucket check below)
 ```
 
-Scope overrides for sensitivity work: `--week-min`, `--week-max`, `--burst-seconds`. Every run records its parameters.
+Scope overrides for sensitivity work: `--week-min`, `--week-max`, `--week-step`, `--burst-seconds`. Every run records its parameters.
+
+`--week-step N` keeps every Nth week from `--week-min` (D-030, Phase D odd/even split): `--week-min 1 --week-max 9 --week-step 2` gives weeks 1, 3, 5, 7, 9 and `--week-min 2 --week-max 8 --week-step 2` gives 2, 4, 6, 8. `--week-max` must lie on the grid. The filter is added to Q0 at query time only when the step is above 1 (the Q0 file and default runs are unchanged), and `week_step` appears in the manifest scope only then. Retention features count weeks on the stepped grid.
+
+## Package 2 analysis (Phase D, notebooks)
+
+```bash
+python -m pipeline.features.phase_d          # V5, V6, V10, NULL rates -> data/local/analysis/phase_d/<run_id>/
+```
+
+| File | Role |
+|---|---|
+| `config/trader_analysis.yaml` | Run IDs (`auto` finds split runs by scope and source), thresholds, seed, proposed experiment inputs, preprocessing settings |
+| `analysis_config.py` | Loads the config; resolves runs; rejects inputs outside sets `A` / `AB`; writes notebook output manifests |
+| `phase_d.py` | Phase D checks and CLI. Report: `docs/analytics/feature_validation.md` |
+| `preprocess.py` | Transform, robust scale (fitted on defined values), fill; deterministic |
+| `pca.py` | PCA by SVD with a fixed sign convention; component matching for sensitivity checks |
 
 ## Layout
 
@@ -33,6 +49,7 @@ Scope overrides for sensitivity work: `--week-min`, `--week-max`, `--burst-secon
 | `dataset.py` | Notebook loader: refuses unvalidated or modified runs; selects experiment inputs |
 | `s3.py` | Publish and download runs with the access controls below |
 | `deps.py` | Dependency preflight (reports, never installs) |
+| `analysis_config.py`, `phase_d.py`, `preprocess.py`, `pca.py` | Package 2 analysis (section above) |
 
 ## Output
 
@@ -98,4 +115,4 @@ Expected: all four public-access blocks `true`, versioning `Enabled`, default en
 
 ## Tests
 
-`python -m pytest tests/test_features_units.py tests/test_features_pipeline.py tests/test_features_reference.py`. The reference test needs local bronze and takes about 45 seconds; it skips when the data is absent.
+`python -m pytest tests/test_features_units.py tests/test_features_pipeline.py tests/test_features_reference.py tests/test_package2.py`. The reference test needs local bronze and takes about 45 seconds; it skips when the data is absent.
