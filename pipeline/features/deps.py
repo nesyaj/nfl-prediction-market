@@ -40,3 +40,25 @@ def require(source):
         sys.stderr.write(f"Preflight failed for --source {source} (interpreter: {sys.executable}):\n{lines}\n"
                          f"Install with:\n  {INSTALL_HINT}\n")
         raise SystemExit(2)
+
+
+# Package 3 notebooks (02 to 07). Notebooks call require_ml() in their setup cell.
+ML = [("sklearn", "scikit-learn", "1.5.2"), ("matplotlib", "matplotlib", "3.9.2")]
+ML_SHAP = [("shap", "shap", "0.48")]
+
+
+def require_ml(shap=False):
+    """Raise a clear error (not SystemExit, so a notebook shows it) if the Package 3 packages are missing."""
+    found = []
+    for module, dist, minimum in COMMON + ML + (ML_SHAP if shap else []):
+        if importlib.util.find_spec(module) is None:
+            found.append(f"missing package {dist} (>= {minimum})")
+            continue
+        try:
+            if _version(importlib.metadata.version(dist)) < _version(minimum):
+                found.append(f"{dist} {importlib.metadata.version(dist)} is older than {minimum}")
+        except importlib.metadata.PackageNotFoundError:
+            pass
+    if found:
+        raise ImportError(f"Package 3 dependencies (interpreter: {sys.executable}): " + "; ".join(found)
+                          + f". Install with: {INSTALL_HINT}")

@@ -16,3 +16,7 @@ sqlglot>=30.0,<31    # renders the MySQL feature SQL for DuckDB (major versions 
 
 # Research notebooks (notebooks/trader_intelligence/*.ipynb) in VS Code or Jupyter
 ipykernel>=6.29
+
+# Package 3: persona discovery notebooks 02 to 07 (approved 2026-11-20, Q3)
+scikit-learn>=1.5.2,<2  # k-means, HDBSCAN, random forest, decision tree, metrics (1.5.2 = first 3.13 wheels)
+shap>=0.48,<1           # TreeSHAP in 06_shap (0.48.0 = first 3.13 wheels; pulls numba >= 0.61 for 3.13)

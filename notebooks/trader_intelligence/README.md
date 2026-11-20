@@ -2,7 +2,7 @@
 
 Analysis code for the research question: can we identify distinct types of prediction market traders from observed trading behavior alone? Design and feature catalog: `docs/analytics/trader_features.md`. Phase A results: `docs/analytics/profile_2026_reg.md`.
 
-Status (2026-11-20): Phase A approved and confirmed against Gold. Phase B (feature library, `pipeline/features/`) approved. Package 2 (Phase D validation, `00_eda`, `01_pca`) approved and validated on Gold; notebooks to be executed and interpreted at the research review. No clustering.
+Status (2026-11-20): Phase A approved and confirmed against Gold. Phase B (feature library, `pipeline/features/`) approved. Package 2 (Phase D validation, `00_eda`, `01_pca`) approved and validated on Gold. Package 3 (persona discovery notebooks `02` to `07`) built 2026-11-20 (D-031). All notebooks are executed and interpreted at the research review; no cluster solution is final and no persona is named.
 
 ## Environment
 
@@ -64,7 +64,42 @@ Both read every setting from `config/trader_analysis.yaml` (feature run IDs, thr
 4. Open `00_eda.ipynb` in VS Code (kernel: the project `.venv`; `ipykernel` is in `requirements-analysis.txt`), then **Run All**. Then `01_pca.ipynb`. Each takes well under a minute.
 5. To run on other feature runs (for example the sensitivity cohort or a rerun), copy the config, edit it, and start Jupyter with `TRADER_ANALYSIS_CONFIG=/path/to/copy.yaml`.
 
-Before committing, clear outputs (VS Code: "Clear All Outputs"; with Jupyter installed: `jupyter nbconvert --clear-output --inplace notebooks/trader_intelligence/00_eda.ipynb notebooks/trader_intelligence/01_pca.ipynb`). `tests/test_package2.py` fails on notebooks with outputs.
+## Package 3 notebooks: 02 to 07 (persona discovery)
+
+Design, pre-specified stability criteria, and limitations: `docs/analytics/persona_discovery.md`. Settings: `config/trader_analysis.yaml` section `clustering` (the experiment lists and preprocessing above are reused unchanged).
+
+| Notebook | Purpose | Needs | Time (build workspace, 4 cores) |
+|---|---|---|---|
+| `02_kmeans.ipynb` | k-means, k = 2 to 10, on scaled features and PCA components; silhouette, Davies-Bouldin, resampling stability; rule-proposed k; sensitivity cohort; A vs B | feature run | about 2 min |
+| `03_hdbscan.ipynb` | HDBSCAN grid; noise share; stability; median-fill check; k-means vs HDBSCAN; per-cluster status (stable / single-method / indicative / unstable) for every candidate | 02 | about 2.5 min |
+| `04_random_forest.ipynb` | Out-of-fold surrogate forest for the chosen labels: accuracy vs baseline, per-cluster recall, confusion | 02, 03 | under 1 min |
+| `05_permutation_importance.ipynb` | Held-out permutation importance, single features and feature blocks, per-cluster recall drop | 02, 03 | about 3.5 min |
+| `06_shap.ipynb` | TreeSHAP per cluster and per wallet; additivity check; consistency with 05 | 02, 03 (05 optional) | under 1 min |
+| `07_decision_tree.ipynb` | Depth 3 and 4 trees; fidelity; rules in original units with NULL notes | 02, 03 (04 optional) | under 1 min |
+
+**Which labels 04 to 07 explain** is set in the config, not in the notebooks:
+
+```yaml
+clustering:
+  interpretation:
+    A: {method: kmeans, representation: scaled, setting: auto}    # auto = rule-proposed in 02 / 03 (provisional)
+    B: {method: kmeans, representation: scaled, setting: auto}    # or setting: k4, or method: hdbscan, setting: mcs100_ms10
+```
+
+Change it after reviewing 02 and 03, then rerun 04 to 07 only. The surrogate models explain the chosen labels; they do not show that clusters exist (stability in 02 and 03 does).
+
+**Run locally:**
+
+1. Install the two new packages (scikit-learn and shap; Python 3.13 wheels exist from scikit-learn 1.5.2 and shap 0.48):
+   ```bash
+   source .venv/bin/activate
+   python -m pip install -r requirements-analysis.txt
+   python -c "import sklearn, shap; print(sklearn.__version__, shap.__version__)"
+   ```
+2. In VS Code, open and **Run All** in order: `02_kmeans`, `03_hdbscan`, `04_random_forest`, `05_permutation_importance`, `06_shap`, `07_decision_tree`. Each notebook's first code cell stops with a clear message if a package or an earlier notebook's output is missing.
+3. Outputs go to `data/local/analysis/<notebook>/trader_features_20261118T064513Z_7f2ab8/`, manifest last.
+
+Before committing, clear outputs (VS Code: "Clear All Outputs"; with Jupyter installed: `cd notebooks/trader_intelligence && jupyter nbconvert --clear-output --inplace 00_eda.ipynb 01_pca.ipynb 02_kmeans.ipynb 03_hdbscan.ipynb 04_random_forest.ipynb 05_permutation_importance.ipynb 06_shap.ipynb 07_decision_tree.ipynb`). `tests/test_package2.py` and `tests/test_package3.py` fail on notebooks with outputs.
 
 ## Phase A scripts
 

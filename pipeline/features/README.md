@@ -30,6 +30,8 @@ python -m pipeline.features.phase_d          # V5, V6, V10, NULL rates -> data/l
 | `phase_d.py` | Phase D checks and CLI. Report: `docs/analytics/feature_validation.md` |
 | `preprocess.py` | Transform, robust scale (fitted on defined values), fill; deterministic |
 | `pca.py` | PCA by SVD with a fixed sign convention; component matching for sensitivity checks |
+| `clustering.py` | Package 3: matrices (scaled or PCA), k-means and HDBSCAN scans, resampling stability, pre-specified candidate rules, cluster status, label I/O, `resolve_interpretation` |
+| `surrogate.py` | Package 3: random forest surrogate (out of fold), grouped permutation importance, TreeSHAP wrapper, shallow-tree rules in original units |
 
 ## Layout
 
@@ -48,8 +50,9 @@ python -m pipeline.features.phase_d          # V5, V6, V10, NULL rates -> data/l
 | `compare.py` | Wallet-by-wallet comparison of two runs (gold vs local, or V8 rerun) |
 | `dataset.py` | Notebook loader: refuses unvalidated or modified runs; selects experiment inputs |
 | `s3.py` | Publish and download runs with the access controls below |
-| `deps.py` | Dependency preflight (reports, never installs) |
+| `deps.py` | Dependency preflight (reports, never installs); `require_ml()` for the Package 3 notebooks |
 | `analysis_config.py`, `phase_d.py`, `preprocess.py`, `pca.py` | Package 2 analysis (section above) |
+| `clustering.py`, `surrogate.py` | Package 3 persona discovery notebooks 02 to 07 (`docs/analytics/persona_discovery.md`) |
 
 ## Output
 

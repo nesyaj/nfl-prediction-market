@@ -171,3 +171,77 @@ pca:
   max_components_shown: 12
   loadings_top_n: 8          # features listed per component in the loadings table
   scatter_sample: 3000       # wallets drawn (seeded) for score scatter plots
+
+# ---------------------------------------------------------------------------------------------------
+# Package 3: trader persona discovery (notebooks 02 to 07). Research settings, read by
+# pipeline/features/clustering.py and pipeline/features/surrogate.py. Design and the pre-specified
+# stability criteria: docs/analytics/persona_discovery.md. The inputs and preprocessing above are
+# reused unchanged. Similarity (G), descriptive (D), and stratifier (S) columns never enter.
+# The criteria in `stability` were fixed on 2026-11-20 BEFORE any clustering result was reviewed.
+# Do not change them to obtain a preferred result; a change needs a decision entry.
+clustering:
+  status: research            # no final cluster assignments or persona names exist
+  representations:
+    scaled: {}                # the preprocessed matrix itself
+    pca:
+      variance: 0.80          # first components reaching 80% cumulative variance (fitted per cohort / resample)
+
+  kmeans:
+    k_values: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    n_init: 10                # restarts per fit; the best (lowest inertia) is kept
+
+  hdbscan:
+    min_cluster_size: [60, 100, 150]   # about 1% to 2.5% of the 6,041-wallet cohort (catalog 7.3)
+    min_samples: [10]                  # neighbours used for the density estimate (smoothing)
+    cluster_selection_method: eom
+
+  stability:
+    n_resamples: 30           # subsamples per candidate
+    fraction: 0.8             # subsample size, drawn WITHOUT replacement (duplicates would distort density)
+    scale_min_cluster_size: true   # HDBSCAN: min_cluster_size x fraction inside a subsample
+    # Pre-specified criteria (persona_discovery.md section 3):
+    solution_min_median_ari: 0.80  # solution level: median ARI vs the full-cohort fit (Steinley 2004: >= 0.80 good)
+    cluster_stable_jaccard: 0.75   # cluster level: mean best-match Jaccard (Hennig 2007: >= 0.75 stable)
+    cluster_weak_jaccard: 0.60     # 0.60 to 0.75: indicative only; below 0.60: unstable
+    match_jaccard: 0.50            # cross-method, A vs B, and sensitivity matches (Hennig: < 0.5 dissolved)
+    min_cluster_share: 0.01        # k-means admissibility: smallest cluster at least 1% of the cohort
+
+  # Which saved candidate solution notebooks 04 to 07 explain, per experiment.
+  # method: kmeans | hdbscan; representation: scaled | pca;
+  # setting: auto (the rule-proposed candidate written by 02 / 03; provisional) or an explicit
+  # candidate ID such as k4 (k-means) or mcs100_ms10 (HDBSCAN).
+  interpretation:
+    A: {method: kmeans, representation: scaled, setting: auto}
+    B: {method: kmeans, representation: scaled, setting: auto}
+    include_noise: false      # HDBSCAN noise wallets are left out of the surrogate models
+
+  surrogate:                  # 04 to 06
+    n_estimators: 300
+    min_samples_leaf: 5
+    max_features: sqrt
+    class_weight: balanced    # small clusters count as much as large ones
+    cv_folds: 5
+
+  permutation:                # 05
+    n_repeats: 10
+    scoring: balanced_accuracy
+    # Feature blocks permuted together. Every experiment input must be in exactly one group;
+    # features absent from an experiment are skipped. Blocks follow the catalog sections and shared
+    # NULL patterns (for example the SELL-side shares, all undefined when has_sell = 0).
+    groups:
+      scale: [n_trades, n_games, buy_notional_usd, sell_notional_usd, median_trade_notional]
+      retention: [weeks_active, longest_streak_weeks, has_multi_week, active_week_ratio, return_rate, mean_gap_weeks, activity_trend]
+      concentration: [max_game_share, max_trade_share, trades_per_game, game_coverage_rate]
+      team_and_slot: [team_buy_entropy_norm, team_sell_hhi, home_buy_share, home_sell_share, slot_entropy_norm, primetime_share, niche_selection_all, niche_selection_pre]
+      timing: [has_pre, has_post, pregame_trade_share, median_mins_before_kickoff, final_hour_share, early_share]
+      sell_side: [has_sell, sell_trade_share, two_sided_game_share, round_trip_game_share, near_cert_sell_share]
+      price_level: [pre_buy_vwap, longshot_buy_share, favourite_buy_share, near_cert_buy_share]
+      pace_and_size: [has_gaps, trade_size_cv, median_intertrade_secs, burst_share]
+
+  shap:                       # 06
+    sample_per_cluster: 200   # wallets explained per cluster (seeded); all wallets if the cluster is smaller
+    top_features: 10
+
+  tree:                       # 07
+    max_depth: [3, 4]
+    min_samples_leaf_share: 0.01   # each leaf holds at least 1% of the explained wallets
