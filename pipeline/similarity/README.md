@@ -2,7 +2,7 @@
 
 Per-wallet participation similarity for 2026 REG, `pre` and `all` windows, from gold, with randomized null models, Cypher queries, and a SQL vs Cypher benchmark. Design, results, and limitations: `docs/analytics/similarity.md` (decisions D-028 and D-029). Participation similarity is not coordination, shared intent, or the same actor. No wallet pair is stored; nothing is written to MySQL, Neo4j, or `wallet_features.parquet`. Similarity columns are set `G`: never behavioural clustering inputs.
 
-Status: C0 to C6 implemented; D-029 (R = 400, Bonferroni mixing rule) approved and adopted as defaults. Local runs validated and robust across seeds. Gold run, Neo4j cross-check, and benchmark pending.
+Status: C0 to C6 implemented and independently validated on Gold (dataset 123 of 123, Gold vs local identity 3 of 3, Neo4j cross-check 302 of 302, SQL vs Cypher equivalence 32 of 32). Full SQL vs Cypher benchmark validated (0 mismatches; results in `similarity.md` 16.3). D-029 (R = 400, Bonferroni mixing rule) is the default.
 
 ## Run
 
@@ -43,4 +43,4 @@ ds = load_similarity()          # ds.df, ds.summary, ds.manifest, ds.registry
 
 ## Tests
 
-`python -m pytest tests/test_similarity_units.py tests/test_similarity_pipeline.py tests/test_similarity_nulls.py tests/test_similarity_queries.py` (74 tests). The full-data regression test needs local bronze, a validated graph extract, and a validated local Phase B run; it skips otherwise. Cypher cannot run in tests (no Neo4j); query files are checked statically and validated live by `crosscheck`.
+`python -m pytest tests/test_similarity_units.py tests/test_similarity_pipeline.py tests/test_similarity_nulls.py tests/test_similarity_queries.py` (77 tests). The full-data regression test needs local bronze, a validated graph extract, and a validated local Phase B run; it skips otherwise. Cypher cannot run in tests (no Neo4j); query files are checked statically and validated live by `crosscheck`.

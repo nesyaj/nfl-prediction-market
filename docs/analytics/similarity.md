@@ -1,6 +1,6 @@
 # Trader participation similarity (Phase C)
 
-Status (2026-11-20): **C0 to C6 implemented. D-029 adopted. Gold similarity run validated (123 of 123) and Neo4j cross-check validated (302 of 302). Two issues found in independent validation are fixed in code: a platform floating-point difference in the Bonferroni multiplier (14.1) and a collation sort-order difference in two benchmark SQL queries (6.1). Pending before Phase C closes: Gold rerun plus exact identity check, and the full benchmark (section 15).**
+Status (2026-11-20): **Phase C complete. C0 to C6 implemented and independently validated on Gold: similarity dataset 123 of 123 (`trader_similarity_20261119T223359Z_2fcbc3`), exact Gold vs local identity 3 of 3, Neo4j cross-check 302 of 302, full SQL vs Cypher benchmark validated with 0 equivalence mismatches (`similarity_benchmark_20261119T225538Z_a77f56`). Validation record and measured performance: section 16.**
 
 Research objective: measure how similar wallets' market participation is, and how much of that similarity exceeds what wallet activity levels, market popularity, and timing would produce by chance.
 
@@ -464,10 +464,10 @@ Conclusion: the excess is statistically certain at the population level but prac
 | Workload | Engine | Evidence |
 |---|---|---|
 | Bulk similarity for every cohort wallet, null models | Python (scipy sparse, row blocks) | Observed pass for both windows 1.1 s; one N2 draw about 1 s single-threaded; 3,300 draws took about 16 minutes on 4 sandbox cores (cumulative over resumed invocations; a single cold run has not been timed). Pairs are never materialized (5.66M pairs share 2+ markets in `all`) |
-| One wallet's neighbours, pair explanation, neighbour markets | Neo4j (live Cypher on TRADED) | Implemented; latency pending the live benchmark |
+| One wallet's neighbours, pair explanation, neighbour markets | Neo4j (live Cypher on TRADED) | Validated against Python (302 of 302) and SQL (0 mismatches). Full benchmark median 0.33 to 0.40 s per query from the client, nearly flat in wallet degree; comparable to SQL on the like-for-like window, 2.3 to 2.9x faster where gold has no pregame wallet x market table (16.3) |
 | Authoritative activity, reconciliation | MySQL gold | Gold incidence equals the local rebuild in content (C1) |
 
-The per-wallet-versus-bulk comparison (Python bulk time vs median per-wallet query time x cohort size) is computed by `benchmark.py` from measured numbers; it is pending the live run. Local DuckDB timings (about 0.01 s per wallet) are not comparable to RDS or AuraDB and are not used as evidence.
+Engine split from the full benchmark (16.3): computing every cohort wallet's similarity takes 0.97 s (`all`) and 0.26 s (`pre`) in Python, against an extrapolated 32 to 44 min (`all`) and 25 to 59 min (`pre`) if issued as one query per wallet in either database, about 2,000 to 13,000 times longer. This is the decisive evidence for the engine split (Python for bulk, a database for single-wallet queries). Between the two databases, single-wallet latency is comparable; the case for Neo4j rests on the query model (multi-hop patterns from one start node, no gold schema change) and its flatter latency across wallet degree, not on raw speed. Local DuckDB timings (about 0.01 s per wallet) are not comparable to RDS or AuraDB and are not used as evidence.
 
 ## 13. Limitations
 
@@ -490,7 +490,7 @@ The per-wallet-versus-bulk comparison (Python bulk time vs median per-wallet que
 | Randomness | Per-draw seeds from SHA-256 of (seed, window, null, multiplier, draw); `random.random()` only; pools sorted before shuffling. Results do not depend on worker count, cache, or block size (tested) |
 | Outputs | Order-independent content hash of the parquet; file SHA-256s; manifest written last |
 | Repeat check (local) | Rerun gave identical parquet content hash and identical summary file hash; independent seeds pass R1 to R8 (4.5) |
-| Gold vs local | Gold run `trader_similarity_20261119T204740Z_d60854` (2026-11-19, commit `aea1783`): validated 123 of 123; I1 incidence and I2 parquet content hash identical to local; I3 summary identity **failed** on a platform floating-point difference (14.1), now fixed. Rerun against the new local reference `trader_similarity_20261119T222818Z_0e246e` pending |
+| Gold vs local | First Gold run `..._204740Z_d60854` (commit `aea1783`): I1 and I2 passed, I3 **failed** on a platform floating-point difference (14.1). After the fix, Gold run `trader_similarity_20261119T223359Z_2fcbc3` (commit `a31c06c`) vs local `..._222818Z_0e246e`: **identity 3 of 3** (incidence, parquet content hash `f49a2f09…`, summary file) |
 
 Commands:
 
@@ -515,7 +515,108 @@ Fix (approved 2026-11-19): `convergence.z_multiplier` rounds the Bonferroni z to
 |---|---|---|
 | Approval of A1 and A2 (D-029) | **Approved 2026-11-19**; adopted as defaults | Done |
 | Convergence robustness across independent seeds (4.5) | **Passed locally**: 26 of 26 (full run, seed 20261119); pilot-only seed 20261120 chose the same multipliers | Done (local) |
-| Gold similarity run (C2 + C3) | **Passed** 123 of 123 (`..._204740Z_d60854`, 746 s, 835.7 MB); I1 and I2 identical to local; I3 failed on the z precision issue (14.1, fixed) | Rerun Gold with the fix, then identity vs `..._222818Z_0e246e`: pending |
+| Gold similarity run (C2 + C3) | **Passed** 123 of 123 (`..._223359Z_2fcbc3`, 729.7 s, 844.6 MB); exact identity with local 3 of 3 | Done |
 | Neo4j cross-check, 30 wallets per window, all seven metrics (VC4) | **Passed** 302 of 302, status validated (`similarity_crosscheck_20261119T210838Z_79fc7f`, against Gold run `d60854`) | Done |
-| SQL vs Cypher equivalence and timings (VC5) | Smoke test `benchmark_20261119T211215Z_15df48` **failed** 4 equivalence checks: a sort-order difference (section 6.1), now fixed; its timings are not used as evidence. Rerun pending | Jaysen (RDS + AuraDB) |
+| SQL vs Cypher equivalence (VC5) | First smoke test `..._211215Z_15df48` failed 4 of 32 (sort order, 6.1). After the fix, smoke test `similarity_benchmark_20261119T224751Z_ea81af`: **validated, 0 mismatches, 32 of 32** | Done |
+| Full performance benchmark | **Done**: `similarity_benchmark_20261119T225538Z_a77f56`, validated, 0 mismatches, 480 timings per query, window, and engine (16.3) | Done |
 | Python 3.13 / pandas 3 run of the new modules | **Passed**: 166 of 166 tests and all Gold runs on Jaysen's environment | Done |
+
+## 16. Independent validation record (Phase C closure)
+
+### 16.1 Validated results (Jaysen's environment: macOS arm64, Python 3.13.11, MySQL 8.4.11 on RDS, Neo4j 5.27 Aura)
+
+| Check | Run or report | Result |
+|---|---|---|
+| Automated tests | commit `a31c06c` | 169 of 169 |
+| C1 incidence vs Gold (VC3) | `incidence_check_20261118T194917Z_d84082` | 27 of 27, 0 skipped |
+| Similarity dataset on Gold (VC3, VC6, VC7, VC10) | `trader_similarity_20261119T223359Z_2fcbc3` | **validated, 123 of 123, 0 skipped**; clean tree; 729.7 s with 4 workers (pilot 221.7 s, main draws 477.6 s); peak memory 844.6 MB main, 581.9 MB largest worker; multipliers N1 20, N2 10 in both windows |
+| Gold vs local identity (VC8 across machines) | `compare_..._2fcbc3__..._0e246e` | **3 of 3**: incidence, parquet content hash `f49a2f09…`, summary file byte-identical. Every published number in section 11 is therefore reproduced exactly from Gold |
+| Neo4j vs Python (VC4) | `similarity_crosscheck_20261119T210838Z_79fc7f` | **302 of 302**: scope check and all seven metrics for 30 degree-stratified wallets per window, plus C1, C2s, C2, C3 consistency. Run against Gold run `d60854`, whose parquet content is identical to `2fcbc3` |
+| SQL vs Cypher equivalence (VC5) | `similarity_benchmark_20261119T224751Z_ea81af` | **0 mismatches**, 32 of 32 query, window, and wallet combinations identical row for row |
+| Seed robustness | local, section 4.5 | 26 of 26 criteria |
+
+Issues found by independent validation and fixed: the Bonferroni multiplier's platform-dependent last bit (14.1) and a MySQL collation sort-order difference (6.1). Both fixes have regression tests; no result changed.
+
+### 16.2 Benchmark smoke test (preliminary; superseded by 16.3)
+
+`similarity_benchmark_20261119T224751Z_ea81af`: 1 wallet per degree stratum (minimum, median, 90th percentile, maximum) per window, 3 warm-ups, **3 timed runs**, so each cell below has only n = 12 timings (4 wallets x 3 runs). Its purpose was to confirm equivalence and that the harness works. The timings are indicative only. Instance class, region, and client location were not recorded.
+
+Median client time in ms (p95 in brackets):
+
+| Query | `all` SQL | `all` Cypher | `pre` SQL | `pre` Cypher |
+|---|---|---|---|---|
+| wallet_summary | 404 (708) | 415 (574) | 968 (1,185) | 414 (582) |
+| neighbours | 364 (1,131) | 429 (565) | 968 (1,060) | 425 (640) |
+| pair_detail | 206 (1,208) | 367 (598) | 1,044 (1,946) | 361 (801) |
+| neighbour_markets | 457 (732) | 411 (605) | 966 (1,000) | 396 (652) |
+
+Preliminary observations, to be confirmed or revised by the full benchmark:
+
+- **`all` window (like-for-like grain):** SQL and Cypher medians are within the same range (about 0.2 to 0.46 s), with no consistent winner.
+- **`pre` window:** SQL is 2.3 to 2.9x slower (about 1.0 s vs 0.4 s). This reflects the different storage grain (SQL aggregates `fact_trade` because gold has no pregame wallet x market table, D-028) as much as the engine.
+- **Neo4j client times are nearly flat** (0.36 to 0.43 s) across queries and wallet degree, while Neo4j reports results available after 56 to 143 ms on the server. Most client time is therefore round trip and per-call session overhead to the remote AuraDB instance, not query work.
+- **Engine split:** Python bulk computation for every cohort wallet takes 0.95 s (`all`) and 0.25 s (`pre`). Issuing one query per wallet would take an extrapolated 2,821 to 2,959 s (`all`) and 1,549 to 3,745 s (`pre`). That is about 3,000 to 15,000 times longer, and this conclusion does not depend on the precise latencies.
+- Server-side profiles (MySQL EXPLAIN ANALYZE, Neo4j PROFILE db hits: about 54K to 97K for the neighbour queries, 4K to 6K for pair detail) are stored in the report for one median-degree wallet per window. They are not interpreted from a single execution.
+
+### 16.3 Full performance benchmark (validated)
+
+Run `similarity_benchmark_20261119T225538Z_a77f56` (2026-11-19, 22:55 to 00:11 UTC, 76 minutes) against Gold run `2fcbc3`. Protocol as in section 6: 3 warm-ups, then 30 timed runs per query and wallet, alternating which engine goes first.
+
+* **Wallets:** 5 per degree stratum (minimum, median, 90th percentile), but 1 at the maximum, because a single wallet holds the maximum degree in each window (131 pre, 136 all). That makes 16 wallets per window and **480 timings per query, window, and engine**.
+* **Equivalence:** all 128 query, window, and wallet combinations returned identical results in both engines (**0 mismatches**) before timing.
+* **Not recorded:** instance class, region, and client location (`--rds-class`, `--aura-region`, `--client-location` were not set). Client: macOS arm64, Python 3.13.11. Servers: MySQL 8.4.11 on RDS (buffer pool 128 MB); Neo4j 5.27 Aura (AuraDB Free).
+
+**Client wall time, all wallets (ms):** median (p95)
+
+| Query | `all` SQL | `all` Cypher | `pre` SQL | `pre` Cypher |
+|---|---|---|---|---|
+| wallet_summary (C1v) | 261 (614) | 365 (537) | 918 (1,069) | 394 (554) |
+| neighbours (C1) | 269 (661) | 365 (524) | 920 (1,141) | 391 (569) |
+| pair_detail (C2) | 97 (1,044) | 325 (484) | 1,000 (1,782) | 343 (520) |
+| neighbour_markets (C3) | 268 (660) | 365 (534) | 912 (1,106) | 399 (584) |
+
+**Median by wallet degree, `all` window (ms), SQL / Cypher:**
+
+| Query | Degree 3 | 6 | 25 | 136 |
+|---|---|---|---|---|
+| wallet_summary | 196 / 348 | 257 / 349 | 440 / 397 | 634 / 510 |
+| neighbours | 198 / 346 | 264 / 349 | 466 / 395 | 700 / 490 |
+| pair_detail | 82 / 324 | 89 / 319 | 238 / 330 | 1,062 / 484 |
+| neighbour_markets | 198 / 349 | 264 / 353 | 429 / 397 | 672 / 538 |
+
+In the `pre` window, SQL is flat at about 0.88 to 1.06 s for every degree except the maximum (up to 1.8 s for pair_detail). Cypher is 0.33 to 0.41 s for degrees 3 to 20 and 0.50 to 0.56 s at the maximum.
+
+**Findings (measured):**
+
+1. **Like-for-like window (`all`, both engines read a wallet x market grain):**
+   * SQL has the lower median: about 25% to 30% below Cypher for the three neighbour-based queries, and 3.4x lower for pair detail.
+   * SQL also has the heavier tail (p95 0.61 to 1.04 s vs 0.48 to 0.54 s).
+   * SQL latency grows with wallet degree (about 3x from degree 3 to 136), while Cypher's grows about 1.5x.
+   * The engines cross over around the 90th-percentile degree: SQL is faster for typical wallets, and Cypher for the most active ones.
+2. **Pregame window:** Cypher is 2.3 to 2.9x faster at the median. The SQL side must aggregate `fact_trade` on every query, because gold has no pregame wallet x market table (no schema change, D-028). This is a storage-design effect as much as an engine effect.
+3. **Neo4j overhead:** Neo4j reports results available after 1 to 88 ms on the server (PROFILE, median-degree wallet). Its client time of 0.32 to 0.40 s is therefore mostly round trip and per-call session overhead to the remote AuraDB Free instance. A pooled session or a co-located client would lower it; that was not tested.
+4. **Engine split:**
+
+   | Window | Python bulk (all cohort wallets) | One SQL query per wallet, extrapolated | One Cypher query per wallet, extrapolated | Ratio |
+   |---|---|---|---|---|
+   | `all` (7,367) | 0.97 s | 1,907 s (32 min) | 2,614 s (44 min) | about 2,000 to 2,700x |
+   | `pre` (3,869) | 0.26 s | 3,532 s (59 min) | 1,523 s (25 min) | about 5,800 to 13,400x |
+
+5. **Server-side profiles** (Neo4j db hits: about 54K to 97K for neighbour queries, 4K to 6K for pair detail) are stored for one median-degree wallet per window. MySQL `EXPLAIN ANALYZE` root timings from a single execution do not separate CTE materialization reliably, so they are recorded but not interpreted.
+
+**Smoke test vs full run:** the full run confirms the smoke test's pregame and engine-split findings. It revises the smoke test's "no consistent winner" for the `all` window: with 40 times more timings, SQL has the lower median there for typical wallets.
+
+**Limitations:**
+
+* RDS and AuraDB Free run on different hardware and at different network distances, and neither was recorded.
+* Client timings include network latency.
+* Only 16 wallets per window, with a single wallet in the maximum stratum.
+* Results apply to 2026 weeks 1 to 9 (100,442 wallet x market rows). Relative performance at larger scale was not measured.
+
+### 16.4 What Phase C establishes
+
+- **Participation similarity:** a validated, reproducible per-wallet dataset (37 columns, set `G`, never a clustering input) for both windows.
+- **Null comparison:** wallets' market participation is more similar than activity, popularity, and week timing explain together. The excess is statistically certain at the population level but practically modest at the typical wallet, and concentrated in exact market-set overlap (section 11).
+- **Architecture:** Python serves bulk similarity (2,000 to 13,000 times faster than per-wallet database queries) and Neo4j serves single-wallet relationship queries. All three engines are validated against each other and against Gold. Measured single-wallet latency is comparable between SQL and Cypher where both read the same grain; Neo4j's advantages are the query model and flatter latency across wallet degree, and it is clearly faster only where gold lacks a pregame wallet x market table.
+- **What it does not establish:** coordination, shared intent, the same actor, or behavioural similarity.
+
