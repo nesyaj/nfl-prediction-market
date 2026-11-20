@@ -20,3 +20,6 @@ ipykernel>=6.29
 # Package 3: persona discovery notebooks 02 to 07 (approved 2026-11-20, Q3)
 scikit-learn>=1.5.2,<2  # k-means, HDBSCAN, random forest, decision tree, metrics (1.5.2 = first 3.13 wheels)
 shap>=0.48,<1           # TreeSHAP in 06_shap (0.48.0 = first 3.13 wheels; pulls numba >= 0.61 for 3.13)
+
+# Package 4: trader communities, notebooks 08 and 09 (approved 2026-11-20, Q2)
+igraph>=0.11.8,<2       # Leiden and Louvain (community_leiden, community_multilevel); abi3 wheels cover Python 3.13 on macOS arm64 and x86_64

@@ -41,6 +41,26 @@ ds = load_similarity()          # ds.df, ds.summary, ds.manifest, ds.registry
 | `graph/cypher/` | C1, C1v, C2, C2s, C3 |
 | `sql/analytics/similarity/` | Q10 incidence; S0 to S4 SQL equivalents |
 
+## Package 4: communities (D-032)
+
+Status: approved 2026-11-20 after validation on Python 3.13 (266 of 266 tests, Gold snapshot 10 of 10, pilot R = 50).
+
+Co-participation communities for notebooks `08_graph_communities` and `09_community_comparison`. Design: `docs/analytics/communities.md`. Same rules: no wallet pair is stored, nothing goes to MySQL, Neo4j, S3, or `wallet_features.parquet`, and no behavioural feature or label enters community detection.
+
+```bash
+python -m pipeline.similarity.snapshot --source gold        # P4.0: incidence snapshot for the notebooks (stops unless hash = pinned 2cc7a647...)
+python -m pipeline.similarity.community_pilot               # timing pilot and runtime / memory record (no modularity recorded)
+```
+
+| File | Role |
+|---|---|
+| `snapshot.py` | P4.0 snapshot writer and verified loader (`incidence_<hash12>_<source>/`, manifest last) |
+| `communities.py` | Blocked threshold projection, igraph Leiden and Louvain, modularity, null graphs (reusing `nulls.py`), seed and half stability, community table, per-wallet frame, 08 loader |
+| `community_compare.py` | 09: population intersection, noise treatments, ARI / NMI, permutation baseline, mix tables |
+| `community_pilot.py` | Timing pilot that fixes R by the pre-specified rule; benchmark record |
+
+Extra outputs under `data/local/similarity/`: `incidence_*/`, `community_pilot_*.json`, `community_cache/` (per-draw JSON, safe to delete). Tests: `tests/test_package4.py` (40).
+
 ## Tests
 
 `python -m pytest tests/test_similarity_units.py tests/test_similarity_pipeline.py tests/test_similarity_nulls.py tests/test_similarity_queries.py` (77 tests). The full-data regression test needs local bronze, a validated graph extract, and a validated local Phase B run; it skips otherwise. Cypher cannot run in tests (no Neo4j); query files are checked statically and validated live by `crosscheck`.

@@ -457,7 +457,7 @@ Top-5 Jaccard: Spearman 0.758 between windows. N2 lift: Spearman 0.642; higher i
 | Exact overlap | Beyond every N2 draw | Largest practical excess: 507 vs about 154 wallets with an identical set (all), roughly 350 more than timing and popularity predict (4.8% of the cohort); 140 vs about 45 (pre) |
 | Neighbour structure | Beyond every N2 draw | About 2x the neighbour pairs (all) and 1.5x (pre) |
 
-Conclusion: the excess is statistically certain at the population level but practically modest for most wallets. It is concentrated in a minority of wallets, especially exact market-set overlap and higher-degree wallets (11.4). None of this is evidence of coordination or shared intent.
+Conclusion: at the population level the excess is statistically significant under each specified null model (every observed statistic exceeds all 400 draws, p = 0.0025, the smallest attainable), but practically modest for most wallets. It is concentrated in a minority of wallets, especially exact market-set overlap and higher-degree wallets (11.4). None of this is evidence of coordination or shared intent.
 
 ## 12. Architecture justification (polyglot persistence)
 
@@ -616,7 +616,7 @@ In the `pre` window, SQL is flat at about 0.88 to 1.06 s for every degree except
 ### 16.4 What Phase C establishes
 
 - **Participation similarity:** a validated, reproducible per-wallet dataset (37 columns, set `G`, never a clustering input) for both windows.
-- **Null comparison:** wallets' market participation is more similar than activity, popularity, and week timing explain together. The excess is statistically certain at the population level but practically modest at the typical wallet, and concentrated in exact market-set overlap (section 11).
+- **Null comparison:** wallets' market participation is more similar than activity, popularity, and week timing explain together. The excess is statistically significant at the population level under the specified null models (p = 0.0025, the smallest attainable with R = 400) but practically modest at the typical wallet, and concentrated in exact market-set overlap (section 11).
 - **Architecture:** Python serves bulk similarity (2,000 to 13,000 times faster than per-wallet database queries) and Neo4j serves single-wallet relationship queries. All three engines are validated against each other and against Gold. Measured single-wallet latency is comparable between SQL and Cypher where both read the same grain; Neo4j's advantages are the query model and flatter latency across wallet degree, and it is clearly faster only where gold lacks a pregame wallet x market table.
 - **What it does not establish:** coordination, shared intent, the same actor, or behavioural similarity.
 

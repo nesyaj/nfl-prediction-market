@@ -1,6 +1,6 @@
 # Trader intelligence: feature catalog and research plan
 
-Status (2026-11-18): **v2.1. Phase A and Phase B approved.** Phase A confirmed against Gold (585 of 585 values); Phase B gold run validated (67 of 67) and matches the local build except one documented descriptive column (`pipeline/features/README.md`). Clustering research notebooks 02 to 07 are built (Package 3, D-031, `persona_discovery.md`); no cluster solution is final and no persona is named. Similarity and community analysis are independent workstreams, not part of the Phase B dataset. Phase C (participation similarity, D-028 and D-029) is complete and validated on Gold; its authoritative definitions and results are in `docs/analytics/similarity.md`, which supersedes section 4.2 where they differ.
+Status (2026-11-18): **v2.1. Phase A and Phase B approved.** Phase A confirmed against Gold (585 of 585 values); Phase B gold run validated (67 of 67) and matches the local build except one documented descriptive column (`pipeline/features/README.md`). Clustering research notebooks 02 to 07 are built (Package 3, D-031, `persona_discovery.md`); no cluster solution is final and no persona is named. Community notebooks 08 and 09 are built and approved (Package 4 closed, D-032, `communities.md`); no community is named or interpreted. Similarity and community analysis are independent workstreams, not part of the Phase B dataset. Phase C (participation similarity, D-028 and D-029) is complete and validated on Gold; its authoritative definitions and results are in `docs/analytics/similarity.md`, which supersedes section 4.2 where they differ.
 
 Research question: **can we identify distinct types of prediction market traders based solely on their observed trading behavior?**
 
@@ -281,9 +281,9 @@ Retention is measured in NFL weeks inside scope and is **right-censored** at `we
 | Y17 | `median_intertrade_secs` | Pace within a game | median of `traded_at - LAG(traded_at)` per wallet and game [sec] | `n_gaps` | `ft.traded_at_utc` | Q6, Python | 11% of gaps are 0 s | V2, V4 | AB |
 | Y18 | `burst_share` | Rapid repeated taking | gaps `<= burst_seconds` / `n_gaps` [share] | `n_gaps` | as Y17 | Q6 | Automation and exchange splitting look the same | V2, sensitivity 10 / 60 s | AB |
 
-### 4.5 Pillar 5: Trader communities (design only)
+### 4.5 Pillar 5: Trader communities (built in Package 4, D-032)
 
-Community detection is not implemented now. It is **independent of behavioural clustering**:
+**Status (2026-11-20):** built as notebook `08_graph_communities` with `pipeline/similarity/communities.py` (D-032, `docs/analytics/communities.md`): threshold graph (`s_ij >= 3`, Jaccard weights) from the Phase C incidence, igraph Leiden (modularity, resolution 1) with a Louvain cross-check, N2 and N1 null graphs (R = 50), seed and odd / even stability. The Aura Graph Analytics option below was not used (igraph fallback, approved Q2); Node Similarity cross-checks are not included. Interpretation is deferred to the research session. The design rules below still hold. It is **independent of behavioural clustering**:
 
 | Rule | Detail |
 |---|---|
@@ -351,7 +351,7 @@ One row per `proxy_wallet`; row count = wallets in scope; parameter values; regi
 | Taker-only data | Makers invisible | Wording rules; stated as a limitation of any type found |
 | Weeks 1 to 9 only | Retention censored | `is_censored`, eligible-week supports, rerun as gold grows |
 | Automation | One wallet = 5.4% of trades | Kept; robust scaling; reported as a behaviour |
-| Aura Graph Analytics availability on Free | Community step platform | Confirm before Phase E; igraph fallback |
+| Aura Graph Analytics availability on Free | Community step platform | Resolved 2026-11-20: igraph used (D-032, Q2); Neo4j GDS not used |
 | One actor, many wallets | "Types" may be wallets of one actor | Stated; near-twins (M1) are a signal, not proof |
 
 ---
@@ -388,11 +388,12 @@ Both use the same cohort, the same preprocessing rules, and are compared with ea
 | 05 | `05_permutation_importance` | Which features the surrogate depends on | On held-out folds. Correlated features share importance, so permute feature groups (for example the timing block) as well as single features |
 | 06 | `06_shap` | Per-cluster and per-wallet attributions | TreeSHAP on the surrogate forest. Attributions describe the model, not causes; correlated features split credit |
 | 07 | `07_decision_tree` | Human-readable rules for each cluster | Shallow tree (depth 3 to 4) predicting cluster labels; report fidelity to the clusters. The rules become the draft persona descriptions |
-| 08 | `08_graph_communities` | Communities from the participation graph, `pre` and `all` | Independent inputs (4.5). Modularity against shuffled graphs; stability across seeds and halves; then compare with behavioural clusters (7.4) |
+| 08 | `08_graph_communities` | Communities from the participation graph, `pre` and `all` | Independent inputs (4.5). Modularity against shuffled graphs; stability across seeds and halves; then compare with behavioural clusters (7.4) (built 2026-11-20, D-032) |
+| 09 | `09_community_comparison` | Communities vs behavioural clusters (7.4) | Population intersection; ARI, NMI, contingency, permutation baseline; experiments A and B; behavioural labels from the config, never chosen by agreement (built 2026-11-20, D-032) |
 
 ### 7.4 Comparing communities and behavioural clusters
 
-Only after both exist: contingency tables, ARI and NMI, and per-community behaviour profiles. Neither result is used to tune the other. Agreement would mean wallets that trade the same games also behave alike; disagreement is equally informative.
+Only after both exist: contingency tables, ARI and NMI, and per-community behaviour profiles. Neither result is used to tune the other. Agreement would mean wallets that trade the same games also behave alike; disagreement is equally informative. Built as notebook `09_community_comparison` (D-032, `communities.md` 7); results are provisional until the research review sets `clustering.interpretation`.
 
 ### 7.5 From clusters to personas
 
@@ -410,7 +411,7 @@ Only after both exist: contingency tables, ARI and NMI, and per-community behavi
 | **B. MySQL feature library** | Built 2026-11-18: Q0 to Q9, `extract.py`, `derive.py`, registry, validation, S3, notebook loader, tests | `wallet_features.parquet` + registry + manifest (local, then S3) | Approved 2026-11-18: gold run 67 of 67, gold vs local MATCH |
 | C. Similarity | Design approved 2026-11-18 (D-028). `pipeline/similarity/` (`_pre` and `_all`, per-wallet summaries only, N1 and N2 nulls); C1, C1v, C2, C3 Cypher; SQL vs Cypher timings (feeds Milestone 4). Milestones C0 to C6 in `similarity.md` | Separate dataset `data/local/similarity/<run_id>/`; `graph/cypher/` | VC1 to VC12 (`similarity.md` section 7). Independently validated on Gold 2026-11-20: dataset 123 of 123, Gold vs local identity 3 of 3, Neo4j cross-check 302 of 302, full SQL vs Cypher benchmark validated with 0 mismatches (`similarity.md` 16). Phase C complete |
 | D. Validation report | V5 (with drift), V6, V10, NULL rates; final experiment sets. **Done 2026-11-20 (Package 2, D-030):** `pipeline/features/phase_d.py`, `--week-step` extract option; input sets A 43 / B 34 and preprocessing approved and validated on Gold (config only; registry unchanged) | `docs/analytics/feature_validation.md`, `config/trader_analysis.yaml` | Passed 2026-11-20: approved, Gold-validated |
-| E. Analysis notebooks | 00 to 08 (section 7). **`00_eda` and `01_pca` built 2026-11-20 (Package 2)** with shared preprocessing (`pipeline/features/preprocess.py`) and PCA (`pipeline/features/pca.py`); execution and interpretation at the research review. 02 to 07 built and validated on Python 3.13 2026-11-20 (Package 3 closed, D-031; `persona_discovery.md`), interpretation at the research review; 08 later | Notebooks and outputs | Separate approval |
+| E. Analysis notebooks | 00 to 09 (section 7). **`00_eda` and `01_pca` built 2026-11-20 (Package 2)** with shared preprocessing (`pipeline/features/preprocess.py`) and PCA (`pipeline/features/pca.py`); execution and interpretation at the research review. 02 to 07 built and validated on Python 3.13 2026-11-20 (Package 3 closed, D-031; `persona_discovery.md`), interpretation at the research review. **08 and 09 built 2026-11-20 and approved after validation on Python 3.13 (Package 4 closed, D-032; `communities.md`)**, execution and interpretation at the research session | Notebooks and outputs | Separate approval |
 
 ---
 

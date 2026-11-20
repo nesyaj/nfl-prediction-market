@@ -62,3 +62,25 @@ def require_ml(shap=False):
     if found:
         raise ImportError(f"Package 3 dependencies (interpreter: {sys.executable}): " + "; ".join(found)
                           + f". Install with: {INSTALL_HINT}")
+
+
+# Package 4 notebooks (08, 09) and pipeline/similarity/communities.py (approved 2026-11-20, Q2).
+GRAPH = [("igraph", "igraph", "0.11.8"), ("scipy", "scipy", "1.14.1")]
+
+
+def require_graph():
+    """Like require_ml(), plus python-igraph for Leiden and Louvain."""
+    require_ml()
+    found = []
+    for module, dist, minimum in GRAPH:
+        if importlib.util.find_spec(module) is None:
+            found.append(f"missing package {dist} (>= {minimum})")
+            continue
+        try:
+            if _version(importlib.metadata.version(dist)) < _version(minimum):
+                found.append(f"{dist} {importlib.metadata.version(dist)} is older than {minimum}")
+        except importlib.metadata.PackageNotFoundError:
+            pass
+    if found:
+        raise ImportError(f"Package 4 dependencies (interpreter: {sys.executable}): " + "; ".join(found)
+                          + f". Install with: {INSTALL_HINT}")

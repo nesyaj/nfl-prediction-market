@@ -2,7 +2,7 @@
 
 Analysis code for the research question: can we identify distinct types of prediction market traders from observed trading behavior alone? Design and feature catalog: `docs/analytics/trader_features.md`. Phase A results: `docs/analytics/profile_2026_reg.md`.
 
-Status (2026-11-20): Phase A approved and confirmed against Gold. Phase B (feature library, `pipeline/features/`) approved. Package 2 (Phase D validation, `00_eda`, `01_pca`) approved and validated on Gold. Package 3 (persona discovery notebooks `02` to `07`) built 2026-11-20 (D-031). All notebooks are executed and interpreted at the research review; no cluster solution is final and no persona is named.
+Status (2026-11-20): Phase A approved and confirmed against Gold. Phase B (feature library, `pipeline/features/`) approved. Package 2 (Phase D validation, `00_eda`, `01_pca`) approved and validated on Gold. Package 3 (persona discovery notebooks `02` to `07`) built 2026-11-20 (D-031). Package 4 (`08_graph_communities`, `09_community_comparison`) built and approved 2026-11-20 (D-032). All notebooks are executed and interpreted at the research review; no cluster solution is final and no persona is named.
 
 ## Environment
 
@@ -99,7 +99,32 @@ Change it after reviewing 02 and 03, then rerun 04 to 07 only. The surrogate mod
 2. In VS Code, open and **Run All** in order: `02_kmeans`, `03_hdbscan`, `04_random_forest`, `05_permutation_importance`, `06_shap`, `07_decision_tree`. Each notebook's first code cell stops with a clear message if a package or an earlier notebook's output is missing.
 3. Outputs go to `data/local/analysis/<notebook>/trader_features_20261118T064513Z_7f2ab8/`, manifest last.
 
-Before committing, clear outputs (VS Code: "Clear All Outputs"; with Jupyter installed: `cd notebooks/trader_intelligence && jupyter nbconvert --clear-output --inplace 00_eda.ipynb 01_pca.ipynb 02_kmeans.ipynb 03_hdbscan.ipynb 04_random_forest.ipynb 05_permutation_importance.ipynb 06_shap.ipynb 07_decision_tree.ipynb`). `tests/test_package2.py` and `tests/test_package3.py` fail on notebooks with outputs.
+Before committing, clear outputs (VS Code: "Clear All Outputs"; with Jupyter installed: `cd notebooks/trader_intelligence && jupyter nbconvert --clear-output --inplace 00_eda.ipynb 01_pca.ipynb 02_kmeans.ipynb 03_hdbscan.ipynb 04_random_forest.ipynb 05_permutation_importance.ipynb 06_shap.ipynb 07_decision_tree.ipynb 08_graph_communities.ipynb 09_community_comparison.ipynb`). `tests/test_package2.py`, `tests/test_package3.py`, and `tests/test_package4.py` fail on notebooks with outputs.
+
+## Package 4 notebooks: 08 and 09 (trader communities)
+
+Design, pre-specified criteria, benchmarks, and limitations: `docs/analytics/communities.md` (D-032). Settings: `config/trader_analysis.yaml` section `communities`. Communities use only the wallet x market participation graph; behavioural features and labels never enter 08.
+
+| Notebook | Purpose | Needs | Time (build workspace, 4 cores) |
+|---|---|---|---|
+| `08_graph_communities.ipynb` | Threshold graph (3+ shared markets, Jaccard weights); Leiden communities (20 seeds) and Louvain cross-check; modularity vs N2 and N1 null graphs (R = 50); per-community seed stability; odd / even halves; community table and P1 / P2; pre vs all; activity and timing profiles (after detection); runtime and memory | incidence snapshot, feature run (for the output path and descriptors) | about 9 min (null cache makes reruns about 1 min) |
+| `09_community_comparison.ipynb` | Population intersection; ARI, NMI, contingency tables, best matches, permutation baseline for experiments A and B; behaviour profiles per community; community mix per cluster; shared drivers | 02, 03, 08 | under 1 min |
+
+**Run locally:**
+
+1. Install the new package (`igraph`; abi3 wheels cover Python 3.13 on macOS arm64):
+   ```bash
+   python -m pip install -r requirements-analysis.txt
+   python -c "import igraph; print(igraph.__version__)"
+   ```
+2. Write the incidence snapshot (notebooks have no database access). Gold is authoritative; local gives the same content hash:
+   ```bash
+   python -m pipeline.similarity.snapshot --source gold      # or --source local
+   ```
+   It stops unless the hash equals the pinned Phase C hash (`2cc7a647...`).
+3. Optional timing record on this machine (does not change R): `python -m pipeline.similarity.community_pilot`.
+4. In VS Code, **Run All** in order: `08_graph_communities`, then `09_community_comparison` (needs 02 and 03 outputs). 09 uses the labels named in `clustering.interpretation`; with `auto` its results are provisional.
+5. Outputs go to `data/local/analysis/<notebook>/trader_features_20261118T064513Z_7f2ab8/`, manifest last. No wallet pair is written.
 
 ## Phase A scripts
 
