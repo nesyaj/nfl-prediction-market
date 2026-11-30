@@ -4,7 +4,7 @@ Run all commands from the repository root. Complete the setup in the main
 `README.md` before running the pipeline.
 
 ```text
-Ingest -> Bronze -> Silver -> Gold
+Ingest -> Bronze -> Silver -> Gold -> Graph
 ```
 
 ## 1. Ingest
@@ -79,4 +79,22 @@ long time. Unique keys and upserts prevent duplicate Silver rows.
 
 ## 4. Gold
 
-Gold has not been built yet.
+Gold rebuilds the `gold` star schema from `silver` (`sql/ddl/gold.sql`,
+`sql/gold/build_gold.sql`) and runs 9 reconciliation checks.
+
+```bash
+python -m pipeline.gold.build            # full rebuild, then checks
+python -m pipeline.gold.build --checks   # checks only
+```
+
+## 5. Graph (Neo4j)
+
+Builds the 2026 REG wallet-participation graph in AuraDB from Gold. Needs a
+successful Gold build and the `NEO4J_*` values in `.env`.
+
+```bash
+python -m pipeline.graph.extract       # read-only Gold snapshot, validated manifest
+python -m pipeline.graph.load_neo4j    # load, check, clean up stale elements
+```
+
+Details, checks, and the repeatability test: `pipeline/graph/README.md`.

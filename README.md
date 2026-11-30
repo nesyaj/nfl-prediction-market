@@ -37,7 +37,8 @@ Polymarket APIs + NFLverse CSV
   -> S3 Bronze                  s3://nfl-polymarket-2026/Bronze/ (raw, never edited)
   -> RDS MySQL `silver` schema  7 normalized tables, loaded from S3
   -> RDS MySQL `gold` schema    star schema built from silver
-  -> Neo4j (wallet network) and Streamlit dashboard (in progress / planned)
+  -> Neo4j AuraDB               wallet-participation graph, 2026 REG, rebuilt from gold
+  -> Streamlit dashboard        (planned)
 ```
 
 Run commands for each stage are in `pipeline/README.md`.
@@ -53,7 +54,8 @@ Each phase has a check that must pass before the next one starts.
 | 2 | Data model: silver (normalized) and gold (star), MySQL DDL | DDL builds cleanly; grain written for every table | Silver done; gold v0.2 drafted |
 | 3 | Bronze: raw files and NFLverse into S3 with a manifest | All 2024 to 2026 games present; files match manifest | Done (2026-11-04) |
 | 4 | Silver: S3 to MySQL with data-quality checks and rejection log | Counts reconcile; every market maps to one game | Loaded; rejection logging being restored |
-| 5 | Gold: star schema built in MySQL | Grain and reconciliation checks pass | In progress (`gold-ddl` branch) |
+| 5 | Gold: star schema built in MySQL | Grain and reconciliation checks pass | Done (v0.2 merged 2026-11-17, 9 checks pass) |
+| 5b | Neo4j wallet graph (2026 REG) from gold | Extract and load reconcile to gold; reload is repeatable | Done (2026-11-18): loaded and repeatable (reload, re-extract, reload give an identical graph) |
 | 6 | Milestone 3: 4+ analytical queries and one optimization | Before/after EXPLAIN ANALYZE numbers | Not started |
 
 ## Repo Layout
@@ -69,11 +71,12 @@ pipeline/      Python, one folder per stage (see pipeline/README.md)
   checks/        coverage and game-matching checks
   silver/        S3 bronze -> RDS silver
   gold/          RDS silver -> RDS gold
+  graph/         RDS gold -> Neo4j (extract, load, repeatability)
 sql/           ddl/ (gold.sql), gold/ (build_gold.sql), analytics/, optimization/
 tests/         pytest
 notebooks/     exploration; reference/ holds the original Colab notebooks
 data/          local data and run logs, gitignored
-graph/         Neo4j wallet network (in progress)
+graph/         Neo4j source checks (design in docs/data_model/graph.md)
 app/           Streamlit dashboard (planned)
 infra/         Docker, deploy, teardown (planned)
 .github/       CI/CD workflows (planned)
@@ -115,6 +118,9 @@ Credentials are never stored in this repository.
    ```bash
    cp .env.example .env
    ```
+
+   For the Neo4j graph, also fill the `NEO4J_*` values from the AuraDB
+   credentials file.
 
    Use these values for the shared project resources:
 

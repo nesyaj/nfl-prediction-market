@@ -20,6 +20,8 @@ __pycache__/
 .ipynb_checkpoints/
 
 # OS / editor
+.Rhistory
+.RData
 .DS_Store
 .vscode/
 .idea/
