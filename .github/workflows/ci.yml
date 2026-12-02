@@ -14,5 +14,4 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
-         # test_full_run uses a fixed "future" date (2026-11-24) that has passed; skip until fixed
-      - run: python -m pytest --deselect tests/test_prices_fine_2026.py::test_full_run
+      - run: python -m pytest

@@ -31,6 +31,9 @@ def iso(dt):
 
 def fake_events():
     now = utc_now()
+    # Anchor the preseason game to the configured season cutoff, not to today.
+    # A fixed offset from now (was now - 87 days) drifts past the cutoff and stops being excluded.
+    min_kickoff = job.parse_utc(job.load_settings()["prices_fine_2026"]["min_kickoff_utc"])
     def event(slug, kickoff):
         return {"id": slug, "slug": slug, "markets": [
             {"id": "m-" + slug, "conditionId": "0xabc", "sportsMarketType": "moneyline",
@@ -41,7 +44,7 @@ def fake_events():
     return [
         event("nfl-chi-gb-2026-09-13", now - timedelta(days=50)),
         event("nfl-dal-nyg-2026-10-25", now - timedelta(days=8)),
-        event("nfl-car-ari-2026-08-07", now - timedelta(days=87)),   # preseason: excluded by date
+        event("nfl-car-ari-2026-08-07", min_kickoff - timedelta(days=25)),   # preseason: excluded by date
         event("nfl-sea-sf-2099-01-01", now + timedelta(days=3)),     # not finished: excluded
         {"id": "x", "slug": "nfl-2026-mvp", "markets": []},          # not a game: excluded
     ]
