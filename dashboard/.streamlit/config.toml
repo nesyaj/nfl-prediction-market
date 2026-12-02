@@ -1,0 +1,8 @@
+# Theme matched to the visual review deck. Safe to commit (no credentials).
+[theme]
+base = "dark"
+primaryColor = "#3355FF"
+backgroundColor = "#05070D"
+secondaryBackgroundColor = "#0B1020"
+textColor = "#E8ECF4"
+font = "sans serif"

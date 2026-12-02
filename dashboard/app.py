@@ -9,6 +9,7 @@ import streamlit as st
 from lib import data, ui
 
 st.set_page_config(page_title="NFL Prediction Market Intelligence", page_icon="🏈", layout="wide")
+ui.apply_style()
 
 # Only the connection test sits inside try/except, so data problems surface as data problems.
 try:
