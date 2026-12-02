@@ -7,6 +7,7 @@ The gold tables are used as-is, so these rules are applied in SQL/pandas:
   * NULL offset_key (more than 7 days before kickoff) is labeled "7d+".
   * Sportsbook no-vig probabilities, kickoff slots, and neutral sites come from dim_game.
 """
+import os
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -17,7 +18,10 @@ TTL = 600  # seconds; each query re-runs at most every 10 minutes
 
 
 def conn():
-    return st.connection("gold", type="sql")
+    url = os.environ.get("GOLD_DB_URL")          # given by AWS on ECS
+    if url:
+        return st.connection("gold", type="sql", url=url)
+    return st.connection("gold", type="sql")     # laptop: uses secrets.toml
 
 
 def q(sql: str, params: dict | None = None) -> pd.DataFrame:
