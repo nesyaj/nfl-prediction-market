@@ -6,3 +6,4 @@ SQLAlchemy>=2.0  # Silver table definitions and DataFrame loading into RDS
 pandas>=2.0      # Silver Bronze-to-table transformations
 neo4j>=5.20      # graph loader (pipeline/graph/load_neo4j.py) for AuraDB
 pytest>=8.0      # tests
+pyarrow
