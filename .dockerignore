@@ -1,0 +1,9 @@
+# Never pack passwords into the box
+.env
+**/secrets.toml
+
+# Not needed by the app, and they make the box big
+data/
+notebooks/
+.git/
+**/__pycache__/
