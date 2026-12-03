@@ -23,8 +23,9 @@ Q3 and Q4 include all available trade times. These are descriptive queries.
 
 ## Optimization
 
-The [optimization folder](optimization/README.md) contains the Q3 problem,
-before/after SQL, benchmark runner, and instructions for capturing evidence.
-The RDS comparison returned identical results for all 285 games in 2025 and
-measured a 5.596x client-time speedup. Saved execution plans confirm lower server
-execution time; see the linked optimization report.
+The [optimization folder](optimization/README.md) contains a **covering-index**
+comparison for the raw-trade calculation underlying Q3, before/after SQL, the
+index DDL, and a runner that captures EXPLAIN ANALYZE and measured timings.
+The live index run returned identical results for 285 games and measured a
+9.907x client-time speedup. Saved EXPLAIN ANALYZE plans confirm use of the
+covering index and lower server execution time.

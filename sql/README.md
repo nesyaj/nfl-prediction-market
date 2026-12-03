@@ -8,7 +8,7 @@ script, plus a before/after optimization comparison.
 | Directory | Purpose | Runner |
 |---|---|---|
 | `analytical_queries/` | Four commented business-question queries in `queries.sql` | MySQL Workbench |
-| `analytical_queries/optimization/` | Q3 before/after SQL, benchmark, and evidence | `python sql/analytical_queries/optimization/benchmark.py` |
+| `analytical_queries/optimization/` | Q3 covering-index DDL, before/after SQL, and benchmark | `python sql/analytical_queries/optimization/benchmark.py` |
 | `ddl/` | Gold table definitions | `python -m pipeline.gold.build` |
 | `gold/` | Rebuild Gold from Silver | `python -m pipeline.gold.build` |
 | `research/features/` | Scoped wallet feature queries | `pipeline/features/` |
@@ -20,7 +20,7 @@ checks in `graph/sql/`. The existing `research/features/` and `research/similari
 parameterized query fragments used by Python pipelines, not redundant copies of
 the standalone class script. Keep their paths intact. The SQL vs Cypher engine
 benchmark is documented in `docs/analytics/similarity.md`; the analytical-query
-comparison measures a separate, specific SQL summary-table optimization.
+comparison measures a separate, specific SQL covering-index optimization.
 
 `ddl/` creates Gold tables and `gold/` fills them, so both are needed. Silver
 DDL is maintained in Python, not duplicated here. Optimization work is grouped

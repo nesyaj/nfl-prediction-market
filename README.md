@@ -56,7 +56,7 @@ Each phase has a check that must pass before the next one starts.
 | 4 | Silver: S3 to MySQL with data-quality checks and rejection log | Counts reconcile; every market maps to one game | Loaded; transformation rejection logging implemented alongside existing run logs |
 | 5 | Gold: star schema built in MySQL | Grain and reconciliation checks pass | Done (v0.2 merged 2026-11-17, 9 checks pass) |
 | 5b | Neo4j wallet graph (2026 REG) from gold | Extract and load reconcile to gold; reload is repeatable | Done (2026-11-18): loaded and repeatable (reload, re-extract, reload give an identical graph) |
-| 6 | Milestone 3: 4+ analytical queries and one optimization | Before/after EXPLAIN ANALYZE numbers | Four commented queries in sql/analytical_queries/; summary-table optimization validated on RDS, identical 285 game rows, 5.596x client-time speedup |
+| 6 | Milestone 3: 4+ analytical queries and one optimization | Before/after EXPLAIN ANALYZE numbers | Four commented queries in sql/analytical_queries/; covering-index optimization validated on RDS: identical 285 game rows, 9.907x client-time speedup, saved EXPLAIN ANALYZE plans |
 
 ## Repo Layout
 

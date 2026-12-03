@@ -8,7 +8,7 @@ Source: `Class Resources/Final Project.pdf` and `Syllabus.pdf` (in the parent fo
 |---|---|---|---|
 | M1 Team and use case | 2 | Team, use case, candidate sources | Submitted (`_archive/Archive_original_proposal_Assignment 1.pptx`) |
 | M2 Conceptual/logical model | 4 | ER model: conceptual and logical, normalized | Submitted Oct 25 (`Submission_PartA.pptx`). Model will be revised in Phase 2. |
-| M3 SQL and analytics queries | 6 | Working analytical queries on our own data, one optimization proven | Four queries implemented; summary-table optimization validated on RDS with 5.596x client-time speedup |
+| M3 SQL and analytics queries | 6 | Working analytical queries on our own data, one optimization proven | Four queries implemented; covering-index optimization validated on RDS: 9.907x speedup and saved execution plans |
 | M4 Pipeline implementation | 8 | Ingestion through gold with data-quality and PII/access-control checks | Not started |
 | M5 Production-readiness review | 9 | Containerized app, CI/CD, basic observability, deployed to cloud | Not started |
 | Final | 10 | Live demo, presentation, submission package | Not started |
@@ -21,13 +21,14 @@ The Phase 1 to 6 work in `README.md` delivers all of this:
 - [ ] Relational model built in MySQL (silver)
 - [ ] Star schema built (gold)
 - [ ] At least 4 analytical SQL queries answering real business questions, each commented with its question
-- [x] One optimization (index, partition, or summary table) with before/after numbers
+- [x] One optimization (index, partition, or materialized view) with before/after numbers: covering index, identical 285 game results, 9.907x speedup, saved EXPLAIN ANALYZE plans
 
 Prepared files: [business-question queries](../../sql/analytical_queries/queries.sql)
 and [optimization comparison](../../sql/analytical_queries/optimization/README.md).
-The four-query script was reported as executed in Workbench. The Q3 comparison
-is independently backed by saved RDS results: identical 285 game rows, a 5.596x
-client-time speedup, and before/after EXPLAIN ANALYZE plans. The research SQL in `sql/research/` serves separate
+The four-query script was reported as executed in Workbench. The Q3 covering-index comparison
+is validated on RDS MySQL 8.4.11: identical results for 285 games, median client
+time reduced from 9,638.815 ms to 972.889 ms, and saved plans showing a covering
+index lookup. The research SQL in `sql/research/` serves separate
 feature and similarity pipelines.
 
 ## Final project components

@@ -148,6 +148,7 @@ CREATE TABLE IF NOT EXISTS fact_trade (
     UNIQUE KEY uq_fact_trade_silver_id (silver_trade_id),
     KEY ix_fact_trade_game_offset (game_key, offset_key),
     KEY ix_fact_trade_wallet (wallet_key),
+    KEY ix_fact_trade_game_wallet_notional (game_key, wallet_key, notional_usd),
     KEY ix_fact_trade_outcome_time (outcome_key, traded_at_utc),
     CONSTRAINT fk_fact_trade_outcome FOREIGN KEY (outcome_key)    REFERENCES dim_outcome (outcome_key),
     CONSTRAINT fk_fact_trade_game    FOREIGN KEY (game_key)       REFERENCES dim_game (game_key),

@@ -1,7 +1,0 @@
--> Sort: volume_usd DESC, g.game_id  (actual time=1657..1657 rows=285 loops=1)
-    -> Table scan on <temporary>  (actual time=1644..1644 rows=285 loops=1)
-        -> Aggregate using temporary table  (actual time=1642..1642 rows=285 loops=1)
-            -> Nested loop inner join  (cost=130702 rows=293774) (actual time=0.724..1139 rows=373706 loops=1)
-                -> Index lookup on g using ix_dim_game_season_week (season=2025)  (cost=33 rows=285) (actual time=0.0857..0.974 rows=285 loops=1)
-                -> Index lookup on a using ix_agg_wallet_game_game (game_key=g.game_key)  (cost=356 rows=1031) (actual time=0.623..3.89 rows=1311 loops=285)
-

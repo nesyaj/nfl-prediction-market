@@ -129,8 +129,8 @@ Actions workflow that tests, builds, and requests deployment on pushes to `main`
 ## Analytical SQL
 
 The [analytical queries](../sql/analytical_queries/README.md) provide the four
-commented business questions for submission. The Q3 summary-table comparison
+commented business questions for submission. The Q3 covering-index comparison
 and benchmark are in [optimization](../sql/analytical_queries/optimization/README.md).
-The Q3 RDS comparison is validated: identical 285 game rows for 2025, with a
-5.596x client-time speedup and saved EXPLAIN ANALYZE plans.
+The index benchmark is validated on RDS MySQL: identical results for 285 games,
+9.907x client-time speedup, and saved before/after EXPLAIN ANALYZE plans.
 Research pipelines continue to use parameterized SQL under `sql/research/`.

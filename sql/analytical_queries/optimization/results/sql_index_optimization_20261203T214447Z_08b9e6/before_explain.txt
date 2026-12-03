@@ -1,0 +1,8 @@
+-> Sort: volume_usd DESC, g.game_id  (actual time=9847..9847 rows=285 loops=1)
+    -> Stream results  (cost=848919 rows=223855) (actual time=19.7..9845 rows=285 loops=1)
+        -> Group aggregate: sum(t.notional_usd), count(0), count(distinct t.wallet_key)  (cost=848919 rows=223855) (actual time=19.7..9842 rows=285 loops=1)
+            -> Nested loop inner join  (cost=760934 rows=879850) (actual time=2.2..9173 rows=1.07e+6 loops=1)
+                -> Sort: g.game_key, g.game_id, g.`week`  (cost=35.7 rows=285) (actual time=0.594..1.02 rows=285 loops=1)
+                    -> Index lookup on g using ix_dim_game_season_week (season=2025)  (cost=35.7 rows=285) (actual time=0.0988..0.495 rows=285 loops=1)
+                -> Index lookup on t using ix_fact_trade_game_offset (game_key=g.game_key)  (cost=2362 rows=3087) (actual time=2.98..31.9 rows=3741 loops=285)
+
