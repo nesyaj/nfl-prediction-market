@@ -42,3 +42,24 @@ jobs:
           docker build -t ${{ steps.ecr.outputs.registry }}/nfl-dashboard:latest .
           docker push ${{ steps.ecr.outputs.registry }}/nfl-dashboard:latest
       - run: aws ecs update-service --cluster nfl-cluster --service nfl-dashboard --force-new-deployment
+
+  oidc-debug:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Show what GitHub sends to AWS (no secrets printed)
+        uses: actions/github-script@v7
+        env:
+          ROLE: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+        with:
+          script: |
+            const role = process.env.ROLE || '';
+            core.info(`role secret length: ${role.length} (expected 58)`);
+            core.info(`role secret has spaces/newlines: ${/\s/.test(role)}`);
+            core.info(`role secret ends with right name: ${role.endsWith(':role/github-deploy-nfl-dashboard')}`);
+            const t = await core.getIDToken('sts.amazonaws.com');
+            const c = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
+            core.info(`sub: ${c.sub}`);
+            core.info(`aud: ${c.aud}`);
