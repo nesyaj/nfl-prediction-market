@@ -5,7 +5,7 @@ import re
 
 import pandas as pd
 
-from pipeline.common.run_context import get_logger, new_run_id
+from pipeline.common.run_context import RejectionLog, get_logger, new_run_id
 from pipeline.common.settings import REPO_ROOT, load_settings
 from pipeline.silver.rds_load import create_rds_engine, insert_ignore_frame, upsert_frame
 from pipeline.silver.s3_connection import (
@@ -34,6 +34,7 @@ from pipeline.silver.transforms import (
     build_trade_frames,
     events_from_envelopes,
     loaded_at_utc,
+    _drop_logged,
 )
 
 
@@ -95,14 +96,15 @@ def incomplete_trade_keys(keys, expected_counts, loaded_counts):
     ]
 
 
-def build_dimensions(s3, bucket, bronze_prefix, seasons, run_id, loaded_at):
+def build_dimensions(s3, bucket, bronze_prefix, seasons, run_id, loaded_at, quality=None):
     """Read NFLverse and Gamma from S3 and build four dimension DataFrames."""
     nfl_prefix = f"{bronze_prefix}/nflverse/schedules"
     nfl_key, nfl_bytes = read_latest_bronze(
         s3, bucket, nfl_prefix, suffix="games.csv"
     )
     teams = build_team_frame(run_id, loaded_at)
-    games = build_game_frame(nfl_bytes, seasons, run_id, loaded_at)
+    games = build_game_frame(nfl_bytes, seasons, run_id, loaded_at,
+                             reject=(lambda *args: quality.reject(*args, source=nfl_key)) if quality else None)
 
     envelopes = []
     for season in seasons:
@@ -111,23 +113,37 @@ def build_dimensions(s3, bucket, bronze_prefix, seasons, run_id, loaded_at):
         keys = [key for key in keys if re.search(r"/events_p\d+\.json$", key)]
         envelopes.extend(read_bronze_json(s3, bucket, key) for key in keys)
     events = events_from_envelopes(envelopes)
-    markets, tokens = build_market_frames(events, games, run_id, loaded_at)
+    markets, tokens = build_market_frames(events, games, run_id, loaded_at,
+                                         reject=(lambda *args: quality.reject(*args, source=f"{bronze_prefix}/polymarket_gamma/events_keyset")) if quality else None)
     return nfl_key, teams, games, markets, tokens
 
 
 def run_pipeline(seasons, dry_run=False, limit_files=None, only="all"):
+    run_id = new_run_id("silver")
+    log = get_logger(run_id, LOG_DIR)
+    quality = RejectionLog(LOG_DIR, run_id, "silver")
+    log.info(f"Rejection records: {quality.path}")
+    try:
+        return _run_pipeline(seasons, dry_run, limit_files, only, run_id, quality)
+    except Exception as exc:
+        log.error(f"Silver run failed: {type(exc).__name__}")
+        raise
+    finally:
+        log.info(f"Rejections by rule: {quality.counts}")
+
+
+def _run_pipeline(seasons, dry_run, limit_files, only, run_id, quality):
     """Build all seven Silver tables and optionally upsert them into RDS."""
     settings = load_settings()
     s3_config = load_s3_config()
     s3 = create_s3_client(s3_config)
     bucket = s3_config["bucket"]
     bronze_prefix = s3_config["bronze_prefix"]
-    run_id = new_run_id("silver")
     loaded_at = loaded_at_utc()
     log = get_logger(run_id, LOG_DIR)
 
     nfl_key, teams, games, markets, tokens = build_dimensions(
-        s3, bucket, bronze_prefix, seasons, run_id, loaded_at
+        s3, bucket, bronze_prefix, seasons, run_id, loaded_at, quality
     )
     valid_tokens = set(tokens["token_id"])
     log.info(f"NFLverse: {nfl_key}")
@@ -162,9 +178,12 @@ def run_pipeline(seasons, dry_run=False, limit_files=None, only="all"):
                         keys = keys[:limit_files]
                     for key in keys:
                         frame = build_price_frame(
-                            read_bronze_json(s3, bucket, key), source, run_id, loaded_at
+                            read_bronze_json(s3, bucket, key), source, run_id, loaded_at,
+                            reject=lambda *args: quality.reject(*args, source=key)
                         )
-                        frame = frame[frame["token_id"].isin(valid_tokens)]
+                        frame = _drop_logged(frame, ~frame["token_id"].isin(valid_tokens),
+                                             lambda *args: quality.reject(*args, source=key),
+                                             "price_observation", "token_unmapped")
                         counts["price_observation"] += len(frame)
                         if engine is not None:
                             upsert_frame(engine, price_observation, frame)
@@ -186,7 +205,9 @@ def run_pipeline(seasons, dry_run=False, limit_files=None, only="all"):
                 wallet_frame = wallet_frame.sort_values("first_seen_utc").drop_duplicates(
                     "proxy_wallet", keep="first"
                 )
-                trade_frame = trade_frame.drop_duplicates("dedup_key", keep="first")
+                trade_frame = _drop_logged(trade_frame, trade_frame.duplicated("dedup_key", keep="first"),
+                                           lambda *args: quality.reject(*args, source="trade_buffer"),
+                                           "trade", "duplicate_key")
                 upsert_frame(engine, wallet, wallet_frame, chunk_size=5000)
                 insert_ignore_frame(engine, trade, trade_frame, chunk_size=5000)
                 wallet_buffer, trade_buffer, buffered_rows = [], [], 0
@@ -205,9 +226,12 @@ def run_pipeline(seasons, dry_run=False, limit_files=None, only="all"):
                     keys = keys[:limit_files]
                 for key in keys:
                     wallets, trades = build_trade_frames(
-                        read_bronze_json(s3, bucket, key), run_id, loaded_at
+                        read_bronze_json(s3, bucket, key), run_id, loaded_at,
+                        reject=lambda *args: quality.reject(*args, source=key)
                     )
-                    trades = trades[trades["token_id"].isin(valid_tokens)]
+                    trades = _drop_logged(trades, ~trades["token_id"].isin(valid_tokens),
+                                          lambda *args: quality.reject(*args, source=key),
+                                          "trade", "token_unmapped")
                     wallets = wallets[wallets["proxy_wallet"].isin(set(trades["proxy_wallet"]))]
                     counts["wallet"] += len(wallets)
                     counts["trade"] += len(trades)

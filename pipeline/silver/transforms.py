@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import math
 import json
 from datetime import datetime, timezone
 
@@ -66,14 +67,14 @@ def build_team_frame(run_id, loaded_at=None):
     return frame
 
 
-def build_game_frame(csv_bytes, seasons, run_id, loaded_at=None):
+def build_game_frame(csv_bytes, seasons, run_id, loaded_at=None, reject=None):
     """Build typed NFL games from the latest NFLverse Bronze CSV."""
     loaded_at = loaded_at or loaded_at_utc()
     frame = pd.read_csv(io.BytesIO(csv_bytes), dtype={"game_id": str})
     frame = frame[
         frame["season"].isin(seasons) & frame["game_type"].isin(GAME_TYPES)
     ].copy()
-    frame = frame.drop_duplicates("game_id", keep="last")
+    frame = _drop_logged(frame, frame.duplicated("game_id", keep="last"), reject, "game", "duplicate_key")
 
     local = pd.to_datetime(
         frame["gameday"].astype(str) + " " + frame["gametime"].astype(str),
@@ -84,8 +85,8 @@ def build_game_frame(csv_bytes, seasons, run_id, loaded_at=None):
         .dt.tz_convert("UTC")
         .dt.tz_localize(None)
     )
-    frame["game_date_local"] = pd.to_datetime(frame["gameday"]).dt.date
-    frame = frame.dropna(subset=["game_id", "kickoff_utc", "home_team", "away_team"])
+    frame["game_date_local"] = pd.to_datetime(frame["gameday"], errors="coerce").dt.date
+    frame = _drop_logged(frame, frame[["game_id", "kickoff_utc", "home_team", "away_team"]].isna().any(axis=1), reject, "game", "missing_required")
 
     for column in ("season", "week", "home_score", "away_score", "home_moneyline", "away_moneyline"):
         frame[column] = pd.to_numeric(frame[column], errors="coerce").astype("Int64")
@@ -139,7 +140,7 @@ def _match_gamma_games(events, games):
     return matches
 
 
-def build_market_frames(events, games, run_id, loaded_at=None):
+def build_market_frames(events, games, run_id, loaded_at=None, reject=None):
     """Build market and outcome-token DataFrames from Gamma event pages."""
     loaded_at = loaded_at or loaded_at_utc()
     matches = _match_gamma_games(events, games)
@@ -150,6 +151,8 @@ def build_market_frames(events, games, run_id, loaded_at=None):
         slug = event.get("slug", "")
         game_id = matches.get(slug)
         if not game_id:
+            if reject and any(is_moneyline(item, slug) for item in event.get("markets") or []):
+                reject("market", "game_unmatched", {"event_id": event.get("id"), "slug": slug})
             continue
         market = next(
             (item for item in event.get("markets") or [] if is_moneyline(item, slug)),
@@ -160,7 +163,23 @@ def build_market_frames(events, games, run_id, loaded_at=None):
         outcomes = _json_list(market.get("outcomes"))
         token_ids = [str(value) for value in _json_list(market.get("clobTokenIds"))]
         prices = _json_list(market.get("outcomePrices"))
-        if len(outcomes) != 2 or len(token_ids) != 2:
+        if len(outcomes) != 2 or len(token_ids) != 2 or not all(token_ids):
+            if reject:
+                reject("market", "invalid_outcomes", market)
+            continue
+        if not market.get("id") or not market.get("conditionId"):
+            if reject:
+                reject("market", "missing_required", market)
+            continue
+        game_row = games.loc[games["game_id"] == game_id].iloc[0]
+        expected_teams = {game_row["home_team_code"], game_row["away_team_code"]}
+        if {aliases.get(_normalize_alias(o)) for o in outcomes} != expected_teams:
+            if reject:
+                reject("market", "outcome_team_unmapped", market)
+            continue
+        if any(not _valid_number(v, 0, 1) for v in prices):
+            if reject:
+                reject("market", "settlement_out_of_range", market)
             continue
         market_id = str(market.get("id"))
         market_rows.append(
@@ -214,11 +233,11 @@ def build_market_frames(events, games, run_id, loaded_at=None):
     markets = pd.DataFrame(market_rows, columns=[column.name for column in _market_columns()])
     tokens = pd.DataFrame(token_rows, columns=[column.name for column in _token_columns()])
     if not markets.empty:
-        markets = markets.drop_duplicates("market_id", keep="last")
+        markets = _drop_logged(markets, markets.duplicated("market_id", keep="last"), reject, "market", "duplicate_key")
     if not tokens.empty:
-        tokens = tokens.drop_duplicates("token_id", keep="last")
+        tokens = _drop_logged(tokens, tokens.duplicated("token_id", keep="last"), reject, "outcome_token", "duplicate_key")
         complete_markets = set(tokens.groupby("market_id").size().loc[lambda x: x == 2].index)
-        markets = markets[markets["market_id"].isin(complete_markets)].reset_index(drop=True)
+        markets = _drop_logged(markets, ~markets["market_id"].isin(complete_markets), reject, "market", "incomplete_outcomes").reset_index(drop=True)
         tokens = tokens[tokens["market_id"].isin(complete_markets)].reset_index(drop=True)
     return markets, tokens
 
@@ -235,7 +254,7 @@ def _token_columns():
     return outcome_token.columns
 
 
-def build_price_frame(envelope, price_source, run_id, loaded_at=None):
+def build_price_frame(envelope, price_source, run_id, loaded_at=None, reject=None):
     """Build price observations from one Bronze price-history page."""
     loaded_at = loaded_at or loaded_at_utc()
     params = envelope.get("params") or {}
@@ -246,19 +265,27 @@ def build_price_frame(envelope, price_source, run_id, loaded_at=None):
         price = pd.to_numeric(point.get("price"), errors="coerce")
         window = point.get("resolution_seconds") or params.get("bucket_seconds") or 0
         if not token_id or pd.isna(timestamp) or pd.isna(price):
+            if reject:
+                reject("price_observation", "missing_required", {"token_id": token_id, **point})
+            continue
+        if not _valid_number(price, 0, 1) or not _valid_number(window, 0) or float(window) != int(float(window)):
+            if reject:
+                reject("price_observation", "out_of_range", {"token_id": token_id, **point})
             continue
         rows.append(
             {
                 "token_id": token_id,
                 "price_source": price_source,
                 "observed_at_utc": timestamp.tz_localize(None),
-                "window_seconds": int(window),
+                "window_seconds": int(float(window)),
                 "price": float(price),
                 "run_id": run_id,
                 "loaded_at_utc": loaded_at,
             }
         )
-    return pd.DataFrame(rows, columns=[column.name for column in _price_columns()])
+    frame = pd.DataFrame(rows, columns=[column.name for column in _price_columns()])
+    keys = ["token_id", "price_source", "observed_at_utc", "window_seconds"]
+    return _drop_logged(frame, frame.duplicated(keys, keep="last"), reject, "price_observation", "duplicate_key")
 
 
 def _price_columns():
@@ -275,7 +302,7 @@ def _trade_dedup_key(row):
     return hashlib.sha256("|".join(str(value) for value in values).encode()).hexdigest()
 
 
-def build_trade_frames(envelope, run_id, loaded_at=None):
+def build_trade_frames(envelope, run_id, loaded_at=None, reject=None):
     """Build wallet and trade DataFrames from one Bronze trade page."""
     loaded_at = loaded_at or loaded_at_utc()
     trade_rows = []
@@ -285,7 +312,13 @@ def build_trade_frames(envelope, run_id, loaded_at=None):
         timestamp = pd.to_datetime(row.get("timestamp"), unit="s", utc=True, errors="coerce")
         size = pd.to_numeric(row.get("size"), errors="coerce")
         price = pd.to_numeric(row.get("price"), errors="coerce")
-        if not wallet or not token_id or pd.isna(timestamp) or pd.isna(size) or pd.isna(price):
+        if not wallet or not token_id or not row.get("transaction_hash") or pd.isna(timestamp) or pd.isna(size) or pd.isna(price):
+            if reject:
+                reject("trade", "missing_required", row)
+            continue
+        if not _valid_number(price, 0, 1) or not _valid_number(size, 0) or str(row.get("side") or "").upper() not in {"BUY", "SELL"}:
+            if reject:
+                reject("trade", "invalid_range_or_side", row)
             continue
         trade_rows.append(
             {
@@ -308,7 +341,7 @@ def build_trade_frames(envelope, run_id, loaded_at=None):
             pd.DataFrame(columns=[column.name for column in _wallet_columns()]),
             pd.DataFrame(columns=[column.name for column in _trade_columns() if column.name != "trade_id"]),
         )
-    trades = trades.drop_duplicates("dedup_key", keep="last")
+    trades = _drop_logged(trades, trades.duplicated("dedup_key", keep="last"), reject, "trade", "duplicate_key")
     wallets = (
         trades.sort_values("traded_at_utc")
         .groupby("proxy_wallet", as_index=False)
@@ -332,3 +365,20 @@ def _trade_columns():
     from pipeline.silver.tables import trade
 
     return trade.columns
+
+
+def _valid_number(value, minimum, maximum=None):
+    try:
+        number = float(value)
+        return math.isfinite(number) and number >= minimum and (maximum is None or number <= maximum)
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+
+def _drop_logged(frame, mask, reject, entity, rule):
+    if reject:
+        for row in frame.loc[mask].to_dict("records"):
+            # Pandas missing values are represented as JSON null in the log.
+            row = {k: None if pd.isna(v) else v for k, v in row.items()}
+            reject(entity, rule, row)
+    return frame.loc[~mask].copy()

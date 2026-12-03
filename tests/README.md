@@ -16,3 +16,7 @@ pytest before building the dashboard image.
 
 Module-specific test commands and live validation procedures are in the
 corresponding pipeline READMEs. Notebooks must be committed without outputs.
+
+Logging regression checks: `python -m pytest tests/test_quality_logging.py`.
+These verify Silver rejection records (nulls, duplicates, and ranges), shared
+run IDs and log locations, and preservation of Gold's text PASS/FAIL logging.

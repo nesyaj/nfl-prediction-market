@@ -77,6 +77,11 @@ python -m pipeline.silver.pipeline --only trades
 The first complete load processes the full historical dataset and can take a
 long time. Unique keys and upserts prevent duplicate Silver rows.
 
+Silver keeps its text log and rejection records together in `data/local/logs/`,
+using `<run_id>.log` and `<run_id>_rejections.jsonl`. Rejection counts appear in
+the text log. See [Silver logging](silver/README.md#rejection-logging) for rules
+and the distinction between rejected duplicates and normal rerun upserts.
+
 ## 4. Gold
 
 Gold rebuilds the `gold` star schema from `silver` (`sql/ddl/gold.sql`,
@@ -86,6 +91,9 @@ Gold rebuilds the `gold` star schema from `silver` (`sql/ddl/gold.sql`,
 python -m pipeline.gold.build            # full rebuild, then checks
 python -m pipeline.gold.build --checks   # checks only
 ```
+
+Gold's existing `data/local/logs/<run_id>.log` records table counts and all
+9 checks' PASS/FAIL results. It does not create a separate rejection report.
 
 ## 5. Graph (Neo4j)
 

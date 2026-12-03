@@ -36,3 +36,26 @@ upserts rows when it is rerun.
 
 Inspect the tables with any MySQL client, such as MySQL Workbench. Gold build
 instructions are in [the Gold README](../gold/README.md).
+
+## Rejection logging
+
+Silver extends the existing `pipeline/common/run_context.py` logging helpers to
+meet the class requirement for null, duplicate, and range checks with rejection
+logging. Each run, including `--dry-run`, writes two files with the same run ID:
+
+- `data/local/logs/<run_id>.log`: existing progress, row counts, and completion
+  messages, plus rejection counts by rule and an error message if the run fails.
+- `data/local/logs/<run_id>_rejections.jsonl`: rejected records with the run ID,
+  stage, UTC timestamp, source, entity, and rule.
+
+Silver logs invalid required values, duplicate keys removed during transformation,
+invalid price/size ranges or trade sides, unmatched moneyline games/outcomes,
+and price/trade tokens missing from the selected markets. Rows outside the requested
+season/game scope and non-moneyline markets are scope filters, not rejections.
+An empty rejection file means no rejections were recorded; check the text log to
+confirm whether the run completed and whether it used a sample.
+
+Rerun upserts and existing trade keys ignored in MySQL retain their current behavior;
+these are not logged as rejected duplicates. This is transformation-level logging,
+not an audit of every database insert. Logs may contain wallet addresses and remain
+in gitignored `data/`; Bronze is never modified. No rejection table is added to RDS.

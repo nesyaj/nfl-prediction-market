@@ -11,6 +11,9 @@ Usage:
 """
 
 import logging
+import json
+import math
+from pathlib import Path
 import sys
 import uuid
 from datetime import datetime, timezone
@@ -48,3 +51,36 @@ def get_logger(run_id, log_dir=None):
         file_handler.setFormatter(fmt)
         logger.addHandler(file_handler)
     return logger
+
+
+class RejectionLog:
+    def __init__(self, directory, run_id, stage):
+        self.run_id = run_id
+        self.stage = stage
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        self.path = directory / f"{run_id}_rejections.jsonl"
+        self.path.touch(exist_ok=False)
+        self.counts = {}
+
+    def reject(self, entity, rule, record, source=None):
+        entry = {
+            "run_id": self.run_id, "stage": self.stage,
+            "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+            "source": source, "entity": entity, "rule": rule, "record": record,
+        }
+        # default=str preserves long token IDs and handles timestamps/Decimal.
+        with self.path.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(_json_safe(entry), default=str, allow_nan=False) + "\n")
+        key = f"{entity}.{rule}"
+        self.counts[key] = self.counts.get(key, 0) + 1
+
+
+def _json_safe(value):
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
