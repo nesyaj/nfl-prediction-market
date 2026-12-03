@@ -1,6 +1,6 @@
 """Single-wallet similarity queries in both engines (C4, C5; docs/analytics/similarity.md section 6).
 
-    name               Cypher (graph/cypher/)        SQL (sql/analytics/similarity/, MySQL 8)
+    name               Cypher (graph/cypher/)        SQL (sql/research/similarity/, MySQL 8)
     wallet_summary     c1v_wallet_summary            s0_wm_<window> + s_pairs + s1_wallet_summary
     neighbours         c1_neighbours                 s0_wm_<window> + s_pairs + s2_neighbours
     pair_detail        c2_pair_detail                s0_wm_<window> + s3_pair_detail
@@ -17,7 +17,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 CYPHER_DIR = REPO / "graph" / "cypher"
-SQL_DIR = REPO / "sql" / "analytics" / "similarity"
+SQL_DIR = REPO / "sql" / "research" / "similarity"
 
 QUERIES = {
     "wallet_summary": ("c1v_wallet_summary", ("s_pairs", "s1_wallet_summary")),

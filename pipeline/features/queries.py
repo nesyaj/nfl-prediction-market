@@ -1,4 +1,4 @@
-"""Parameterized SQL library for the trader features (sql/analytics/features/).
+"""Parameterized SQL library for the trader features (sql/research/features/).
 
 Each query file is appended to the Q0 scope CTE, so the scope filter exists in exactly one place.
 Files are written for MySQL 8 with PyMySQL named parameters (%(name)s). For local development and
@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-SQL_DIR = Path(__file__).resolve().parents[2] / "sql" / "analytics" / "features"
+SQL_DIR = Path(__file__).resolve().parents[2] / "sql" / "research" / "features"
 SCOPE_FILE = "q0_scope_trades.sql"
 
 # name -> file. Run order does not matter; all run inside one snapshot.

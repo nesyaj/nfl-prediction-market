@@ -1,5 +1,5 @@
 -- Q10 wallet_market: one row per wallet x market (game) with at least one in-scope trade.
--- Appended to the Phase B scope CTE (sql/analytics/features/q0_scope_trades.sql) by
+-- Appended to the Phase B scope CTE (sql/research/features/q0_scope_trades.sql) by
 -- pipeline/similarity/sources.py, so the scope filter stays defined in one place.
 -- Feeds the participation incidence for Phase C similarity (D-028):
 --   window 'all' = every row; window 'pre' = rows with pre_trades > 0.

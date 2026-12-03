@@ -37,8 +37,8 @@ python -m pipeline.features.phase_d          # V5, V6, V10, NULL rates -> data/l
 
 | File | Role |
 |---|---|
-| `sql/analytics/features/q0_scope_trades.sql` | The only scope filter and join logic (CTE). Every other query is appended to it |
-| `sql/analytics/features/q1..q9_*.sql` | Parameterized MySQL 8 queries (`%(name)s`): wallet activity, wallet x game x token, wallet x week, market context, trade rows, close drift, reference totals |
+| `sql/research/features/q0_scope_trades.sql` | The only scope filter and join logic (CTE). Every other query is appended to it |
+| `sql/research/features/q1..q9_*.sql` | Parameterized MySQL 8 queries (`%(name)s`): wallet activity, wallet x game x token, wallet x week, market context, trade rows, close drift, reference totals |
 | `params.py` | Approved scope, cohorts, price cut-offs (exact `Decimal`), burst threshold, slots, library version |
 | `queries.py` | Composes Q0 + query; renders the same text for DuckDB (local source and tests) |
 | `sources.py` | Runs the queries on gold (one READ ONLY consistent snapshot) or on DuckDB; same outputs, deterministic row order |

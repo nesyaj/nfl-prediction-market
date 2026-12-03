@@ -15,7 +15,7 @@ import pandas as pd
 
 from pipeline.features import queries as fq
 
-SQL_DIR = Path(__file__).resolve().parents[2] / "sql" / "analytics" / "similarity"
+SQL_DIR = Path(__file__).resolve().parents[2] / "sql" / "research" / "similarity"
 Q10_FILE = "q10_wallet_market.sql"
 WALLET_MARKET_COLUMNS = ["proxy_wallet", "game_id", "week", "trades", "pre_trades"]
 REFERENCE_INT_COLUMNS = ["trades", "pregame_trades", "sell_trades", "wallets", "games", "wallet_games"]

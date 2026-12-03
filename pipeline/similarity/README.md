@@ -39,7 +39,7 @@ ds = load_similarity()          # ds.df, ds.summary, ds.manifest, ds.registry
 | `compare.py` | Run comparison: identity, seed robustness (R1 to R8), pilot multipliers |
 | `queries.py`, `crosscheck.py`, `benchmark.py` | C4 and C5: query loading and comparison, Neo4j cross-check, SQL vs Cypher benchmark |
 | `graph/cypher/` | C1, C1v, C2, C2s, C3 |
-| `sql/analytics/similarity/` | Q10 incidence; S0 to S4 SQL equivalents |
+| `sql/research/similarity/` | Q10 incidence; S0 to S4 SQL equivalents |
 
 ## Package 4: communities (D-032)
 

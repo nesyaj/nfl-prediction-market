@@ -90,7 +90,7 @@ For wallet `w`: `T` = its in-scope trades; `T_buy`, `T_sell` = by side; `T_pre`,
 
 ```text
 gold (RDS, read-only, consistent snapshot)
-  -> sql/analytics/features/Q0..Q7.sql      parameterized query library
+  -> sql/research/features/Q0..Q7.sql      parameterized query library
   -> pipeline/features/extract.py           runs Q1..Q7 in one READ ONLY transaction
   -> pipeline/features/derive.py            pure functions: ratios, medians, streaks, entropy
   -> data/local/features/<run_id>/

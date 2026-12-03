@@ -16,7 +16,7 @@ The original proposal (workspace file "Phase C Proposal - Participation Similari
 |---|---|
 | Scope | 2026 REG, weeks 1 to 9 (same Q0 scope CTE as Phase B) |
 | Source | `gold` (authoritative, read-only consistent snapshot). `local` (DuckDB on the reconciled bronze rebuild) for development and tests only |
-| Grain | One row per wallet x market (game) with `trades` and `pre_trades` (`sql/analytics/similarity/q10_wallet_market.sql`) |
+| Grain | One row per wallet x market (game) with `trades` and `pre_trades` (`sql/research/similarity/q10_wallet_market.sql`) |
 | Windows | `pre`: markets where the wallet has `pre_trades > 0`. `all`: every market the wallet traded |
 | Cohorts | `all`: `d_i >= 3` (7,367). `pre`: `d_i^pre >= 3` (3,869). The pregame cohort is a subset of the all-trade cohort |
 | Linked runs | Each run records the Phase B feature `run_id` and graph `extract_id` it was reconciled against |
@@ -275,7 +275,7 @@ Fix: every string sort key in the SQL equivalents uses `CAST(... AS BINARY)` (by
 
 | File | Role |
 |---|---|
-| `sql/analytics/similarity/q10_wallet_market.sql` | Wallet x market incidence; appended to the Phase B Q0 scope CTE (scope stays defined in one place) |
+| `sql/research/similarity/q10_wallet_market.sql` | Wallet x market incidence; appended to the Phase B Q0 scope CTE (scope stays defined in one place) |
 | `pipeline/similarity/params.py` | Approved parameters (D-028), library version |
 | `pipeline/similarity/sources.py` | Runs Q10 and the Phase B Q9 reference totals on gold (READ ONLY snapshot) or local DuckDB; no Phase B module is modified |
 | `pipeline/similarity/incidence.py` | Incidence per window, cohort, sparse matrix, market sizes, order-independent content hash |
@@ -362,7 +362,7 @@ All sandbox numbers in the proposal (lifts of about 1.38 / 1.09, twin and pair c
 | `pipeline/similarity/crosscheck.py` | C4 CLI (VC4): C1v, C1, C2s, C2, C3 checks on 30 degree-stratified wallets per window, plus TRADED scope check; READ transactions only |
 | `pipeline/similarity/benchmark.py` | C5 CLI (VC5): equivalence first, then warm-ups and timed alternating runs, EXPLAIN ANALYZE and PROFILE, Python bulk vs extrapolated per-wallet cost; JSON and Markdown reports |
 | `graph/cypher/*.cypher` | C1, C1v, C2, C2s, C3 |
-| `sql/analytics/similarity/s0_wm_{all,pre}.sql`, `s_pairs.sql`, `s1`..`s4` | SQL equivalents of C1v, C1, C2, C3 |
+| `sql/research/similarity/s0_wm_{all,pre}.sql`, `s_pairs.sql`, `s1`..`s4` | SQL equivalents of C1v, C1, C2, C3 |
 | `tests/test_similarity_nulls.py`, `tests/test_similarity_queries.py` | 38 tests: margins, determinism, worker and cache independence, planted and null-generated fixtures, rigid wallets, mixing and MC rules, build and write and load and publish; SQL semantics vs Python, cross-check and benchmark logic, read-only query files |
 
 Material implementation decisions:

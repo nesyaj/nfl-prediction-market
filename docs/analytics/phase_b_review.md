@@ -6,7 +6,7 @@ Status (2026-11-18): **approved.** Gold run validated (67 of 67 checks), gold vs
 
 | Piece | Where |
 |---|---|
-| Parameterized SQL library (MySQL 8, one scope CTE, 7 queries) | `sql/analytics/features/` |
+| Parameterized SQL library (MySQL 8, one scope CTE, 7 queries) | `sql/research/features/` |
 | Feature pipeline: sources, derivation, registry, validation, extract CLI, compare, S3, notebook loader | `pipeline/features/` (run guide: `pipeline/features/README.md`) |
 | Tests: units, hand-traced SQL fixture, independent full-data reference | `tests/test_features_*.py` (21 new; 92 total pass) |
 | Quickstart notebook (loading and input selection only) | `notebooks/trader_intelligence/00_feature_dataset_quickstart.ipynb` |
