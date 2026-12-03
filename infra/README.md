@@ -31,12 +31,41 @@ The service has no load balancer, so the address changes every time the task res
 
 ## Deploy a new version
 
-CI (`.github/workflows/ci.yml`) runs **test** and **build** on every pull request and push to `main`.
-Until the automatic deploy job is added, deploy by hand:
+The [CI/CD workflow](../.github/workflows/ci.yml) runs **test** and **build** on every
+pull request and push to `main`. After both jobs succeed, a push to `main` also runs
+**deploy** automatically. Pull requests do not deploy.
+
+The deploy job assumes an AWS IAM role through GitHub OIDC, builds and pushes
+`nfl-dashboard:latest` to ECR, then forces a new deployment of the `nfl-dashboard`
+service in `nfl-cluster`.
+
+### GitHub Actions setup
+
+The repository must have an Actions secret named `AWS_DEPLOY_ROLE_ARN` containing
+the ARN of the deployment role. The role must trust GitHub OIDC for this
+repository's `main` branch and allow ECR login, image pushes to `nfl-dashboard`,
+and ECS service updates for `nfl-cluster` / `nfl-dashboard` in `us-east-1`.
+GitHub Actions uses temporary AWS credentials through OIDC.
+
+### Automatic deployment
+
+1. Merge the change to `main`.
+2. In GitHub → **Actions** → **CI/CD**, check that **test**, **build**, and **deploy** succeed.
+3. In ECS, wait for the replacement task to be **Running** and **Healthy**, then
+   get its new public IP using the steps above.
+
+The workflow finishes after requesting the ECS deployment; it does not wait for
+the replacement task to become healthy. Confirm the task health and open the
+dashboard before treating the deployment as complete.
+
+### Manual fallback
+
+To build, push, and deploy from your laptop:
 
 1. Merge the change to `main`, then on your laptop: `git checkout main && git pull`
 2. Open Docker Desktop
-3. Run `bash infra/push_image.sh` (needs the AWS CLI profile `nfl-project` with ECR push rights)
+3. Run `bash infra/push_image.sh` (needs an AWS CLI profile with ECR push rights;
+   defaults to `nfl-project`, or uses `AWS_PROFILE` if set)
 4. ECS → `nfl-dashboard` service → **Update service** → tick **Force new deployment** → Update
 5. Wait for the new task to be Running and get its new public IP
 

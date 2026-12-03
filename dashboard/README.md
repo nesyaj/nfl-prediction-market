@@ -3,9 +3,21 @@
 Streamlit dashboard on the gold layer (MySQL on RDS).
 
 ## Run
+
+From the repository root:
+
+    cd dashboard
     pip install -r requirements.txt
     cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then fill in
     streamlit run app.py
+
+Set `database = "gold"` and enter your RDS connection details in the local
+`secrets.toml`. Alternatively, set `GOLD_DB_URL` to the SQLAlchemy connection URL;
+that environment variable takes precedence. Never commit credentials.
+
+AWS deployment and GitHub Actions setup: [deployment README](../infra/README.md).
+The dashboard queries Gold directly; it does not currently load the feature or
+similarity datasets used by the research notebooks.
 
 ## Layout
     app.py                  entry point: connection check, page menu, sidebar filters
@@ -25,6 +37,6 @@ Streamlit dashboard on the gold layer (MySQL on RDS).
 - offset_key NULL (more than 7 days out) is shown as "7d+".
 - Sportsbook moneylines are converted to no-vig probabilities.
 - Kickoff slot comes from kickoff_utc in US Eastern; international games come from
-  INTERNATIONAL_GAME_IDS in lib/metrics.py (fill in the full list).
+  the explicit international-game list in lib/metrics.py; review it when expanding season coverage.
 - Post-result trading is approximated by after-kickoff trades at >= 98% or <= 2%,
   because gold has no market close time.

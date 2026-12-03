@@ -4,7 +4,7 @@
 
 **Output:** `docs/feasibility/memo.md` with a go / adjust / drop call for each question, plus the evidence.
 
-Status: planned, not started. Review this plan before any code is written.
+Status: feasibility completed. This document preserves the original plan. Evidence and decisions are in [EDA 01](eda_01_gamma_2025_export.md), [EDA 02 results](eda_02_results.md), and [the decision log](../decisions.md). The originally proposed `memo.md` was not created; use those results instead.
 
 ## Test cohort
 
@@ -41,7 +41,7 @@ About 10 resolved 2025 games, picked on purpose rather than at random:
 - Missing data is recorded as missing, never filled with zeros.
 - Token IDs stay strings.
 
-## To decide at the start of Phase 1
+## Original setup proposals (historical)
 
 - **Where the checks live.** Suggestion: a shared HTTP client (retries, rate limit, logging) in `pipeline/common/` because every later phase reuses it, plus one feasibility notebook under `notebooks/` that imports it and runs locally.
 - **Python version and environment.** Suggestion: Python 3.12, a `.venv`, and a pinned `requirements.txt`.

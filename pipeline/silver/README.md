@@ -34,4 +34,5 @@ The pipeline reads directly from S3. It does not download Bronze to the local
 computer. The complete command creates the seven tables if needed and safely
 upserts rows when it is rerun.
 
-To actually see the data in the RDS, you must connect through MySQLWorkbench.
+Inspect the tables with any MySQL client, such as MySQL Workbench. Gold build
+instructions are in [the Gold README](../gold/README.md).

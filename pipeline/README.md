@@ -98,3 +98,22 @@ python -m pipeline.graph.load_neo4j    # load, check, clean up stale elements
 ```
 
 Details, checks, and the repeatability test: `pipeline/graph/README.md`.
+
+## 6. Research datasets and notebooks
+
+These read Gold independently of the dashboard:
+
+- [Features](features/README.md): per-wallet behavioural features and analysis helpers.
+- [Similarity](similarity/README.md): participation overlap, randomized baselines,
+  community detection, and SQL vs Cypher validation and benchmarks.
+- [Trader intelligence notebooks](../notebooks/trader_intelligence/README.md):
+  EDA, PCA, clustering, explanations, and community comparisons.
+
+Install `requirements-analysis.txt` for this work. Generated datasets and reports
+are stored under `data/local/`; they are not required to start the dashboard.
+
+## Dashboard and deployment
+
+The [Streamlit dashboard](../dashboard/README.md) reads RDS Gold directly.
+[Deployment instructions](../infra/README.md) cover ECS Fargate and the GitHub
+Actions workflow that tests, builds, and requests deployment on pushes to `main`.

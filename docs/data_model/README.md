@@ -1,6 +1,6 @@
 # Data model
 
-Status: **Silver v1.1, updated 2026-11-03 with EDA 01 and EDA 02 results** (`docs/feasibility/`). Lock at team meeting 2026-11-03. Gold is designed after silver loads cleanly.
+This page preserves the **Silver v1.1 design from 2026-11-03** and is not the current physical schema. The implemented Silver model has seven tables defined in `pipeline/silver/tables.py`; it differs from the original entity and operations tables below. Gold v0.2 is implemented in `sql/ddl/gold.sql` and `sql/gold/build_gold.sql`. See [the implementation review](../reviews/silver_gold_v0.2_review.md) and [graph model](graph.md).
 
 ## Conventions
 
@@ -192,6 +192,6 @@ Resolved by EDA: 1 (use `closedTime`), 2 (price observed within the window; chec
 4. Whether NFLverse moneylines are opening or closing lines. Document before using in analysis.
 5. How ties are settled on Polymarket NFL moneylines (check any tied 2025 game).
 
-## Gold (next)
+## Gold (implemented)
 
-Built after silver loads. Starting point: dims for team (role-playing), game, market/outcome, wallet, date, hours-before-kickoff; facts for price observation, trade, and outcome result; summary tables for checkpoint prices and wallet-by-market activity.
+The current star schema and build logic are in `sql/ddl/gold.sql` and `sql/gold/build_gold.sql`. Run and validation instructions: [Gold README](../../pipeline/gold/README.md).

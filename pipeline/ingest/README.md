@@ -31,8 +31,12 @@ single all-seasons schedule file.
 The coordinator uses the existing ingest scripts. Completed trades and price
 markets are skipped where supported.
 
-After all pulls finish, run the Bronze upload (in bronze folder).
+After each pull, upload the new raw files to S3 (D-023):
 
-NOTE (can ignore, just wanted to highlight): Saving locally before S3 can be a valid pipeline,
-but for this project it is an unnecessary extra staging step if S3 is meant to be the Bronze system of record.
-A cleaner cloud pipeline would write the raw API response directly to S3, optionally keeping local storage only for testing.
+```bash
+bash pipeline/bronze/sync_bronze.sh --dryrun
+bash pipeline/bronze/sync_bronze.sh
+```
+
+Local raw files are the ingest staging copy; S3 is the Bronze system of record.
+Keep raw responses unchanged. See [Bronze](../bronze/README.md).
