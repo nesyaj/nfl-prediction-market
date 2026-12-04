@@ -4,3 +4,4 @@ numpy
 plotly>=5.20
 sqlalchemy>=2.0
 pymysql
+neo4j>=5.20

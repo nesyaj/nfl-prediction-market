@@ -33,6 +33,9 @@ pages = {
     "Teams": [
         st.Page("views/teams.py", title="Teams", icon="🏈"),
     ],
+    "Network": [
+        st.Page("views/network.py", title="Network analysis", icon="🕸️"),
+    ],
 }
 nav = st.navigation(pages)
 ui.sidebar_filters()
