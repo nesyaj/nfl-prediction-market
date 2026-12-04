@@ -50,7 +50,7 @@ feature and similarity pipelines.
 - [ ] Pipeline and app source code, Dockerfile, CI/CD config
 - [ ] Cloud deployment evidence: screenshot, live URL, cost estimate, IAM posture, cleanup command
 - [ ] Observability evidence
-- [ ] Data catalog / classification note
+- [x] Data catalog / classification note: [docs/data_catalog.md](../data_catalog.md); retention approval and documented privacy/access gaps remain open
 - [ ] Dashboard screenshots
 - [ ] Final slides (pptx or pdf)
 
