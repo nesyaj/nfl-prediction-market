@@ -12,8 +12,9 @@ WORKDIR /app
 COPY dashboard/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 5. Copy the dashboard code into the box
+# 5. Copy the dashboard code into the box, plus the shared Neo4j research queries it reuses
 COPY dashboard/ .
+COPY graph/cypher/ graph/cypher/
 
 # 6. Switch to the non-admin user
 USER appuser
